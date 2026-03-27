@@ -377,19 +377,19 @@
 
         // 片方ファウル → 相手の全勝ち
         if (evals[i].fouled) {
-          roundScores[j] += 6 + royalties[j]; roundScores[i] -= 6;
+          roundScores[j] += 6 + royalties[j]; roundScores[i] -= (6 + royalties[j]);
           for (const row of ['front','middle','back']) { details[j].rowWins[row]++; details[i].rowLosses[row]++; }
           details[j].scoop++; details[i].scooped++;
           details[j].rowNet += 3; details[i].rowNet -= 3;
-          details[j].royaltyNet += royalties[j];
+          details[j].royaltyNet += royalties[j]; details[i].royaltyNet -= royalties[j];
           continue;
         }
         if (evals[j].fouled) {
-          roundScores[i] += 6 + royalties[i]; roundScores[j] -= 6;
+          roundScores[i] += 6 + royalties[i]; roundScores[j] -= (6 + royalties[i]);
           for (const row of ['front','middle','back']) { details[i].rowWins[row]++; details[j].rowLosses[row]++; }
           details[i].scoop++; details[j].scooped++;
           details[i].rowNet += 3; details[j].rowNet -= 3;
-          details[i].royaltyNet += royalties[i];
+          details[i].royaltyNet += royalties[i]; details[j].royaltyNet -= royalties[i];
           continue;
         }
 

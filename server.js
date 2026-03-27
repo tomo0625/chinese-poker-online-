@@ -15,6 +15,20 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ===== ルーム管理 =====
 const rooms = {};
+const RECONNECT_TIMEOUT = 100000; // 再接続猶予: 100秒
+const disconnectTimers = {}; // playerId -> timer
+
+/** HTMLエスケープ（XSS対策） */
+function escapeHtml(str) {
+  if (typeof str !== 'string') return '';
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** プレイヤー名のサニタイズ（空白トリム、最大12文字、HTMLエスケープ） */
+function sanitizeName(name) {
+  if (typeof name !== 'string') return '';
+  return escapeHtml(name.trim().slice(0, 12));
+}
 
 /** 5文字のルームコード生成 */
 function generateRoomCode() {
@@ -311,6 +325,9 @@ function broadcastState(room) {
           totalScore: pl.totalScore,
           fantasyland: pl.fantasyland, flCards: pl.flCards, flDone: pl.flDone,
           isCPU: pl.isCPU, isYou: pl.id === p.id,
+          disconnected: pl.disconnected || false,
+          disconnectedAt: pl.disconnected ? pl.disconnectedAt : null,
+          reconnectTimeout: RECONNECT_TIMEOUT,
           isButton: idx === room.buttonIndex,
           position: GL.getPositionLabel(idx, room.buttonIndex, room.players.length)
         };
@@ -330,20 +347,59 @@ function getLobbyState(room) {
   };
 }
 
+/** 切断プレイヤーをCPUに変換 */
+function convertToCPU(room, player) {
+  player.disconnected = false;
+  player.isCPU = true;
+  player.name += ' (CPU)';
+  io.to(room.code).emit('chatMsg', {
+    name: 'システム', msg: `${player.name}が退出しました`, time: Date.now()
+  });
+
+  // 自分のターンならCPU自動プレイ
+  const cp = getCurrentPlayer(room);
+  if (cp && cp.id === player.id) {
+    if (room.phase === 'initial' && player.hand.length > 0) {
+      applyPlacements(player, cpuPlaceInitial(player)); player.hand = [];
+      advanceTurn(room);
+    } else if (room.phase === 'draw' && player.hand.length > 0) {
+      applyPlacements(player, cpuPlaceDraw(player)); player.hand = [];
+      advanceTurn(room);
+    }
+  }
+  // FL未完了ならCPU配置
+  if (player.fantasyland && !player.flDone && player.hand.length > 0) {
+    applyPlacements(player, cpuPlaceFantasyland(player));
+    player.hand = []; player.flDone = true;
+    if (room.phase === 'fl_wait') {
+      const allDone = room.players.every(p => p.front.length === 3 && p.middle.length === 5 && p.back.length === 5);
+      if (allDone) endRound(room);
+      else broadcastState(room);
+    } else broadcastState(room);
+  }
+
+  // 全員CPUならルーム削除
+  if (room.players.every(p => p.isCPU)) {
+    delete rooms[room.code];
+  }
+}
+
 // ===== Socket.IO イベントハンドラ =====
 io.on('connection', (socket) => {
   let currentRoom = null;
   let playerId = null;
 
   // ルーム作成
-  socket.on('createRoom', ({ name, maxPlayers, jokers }) => {
+  socket.on('createRoom', (data) => {
+    if (!data || typeof data !== 'object') return;
+    const { name, maxPlayers, jokers } = data;
     const code = generateRoomCode();
     playerId = generatePlayerId();
     const room = {
       code, host: playerId,
       maxPlayers: Math.min(3, Math.max(2, maxPlayers || 2)),
       jokers: Math.min(2, Math.max(0, jokers || 0)),
-      players: [createPlayer(playerId, socket.id, name || 'プレイヤー1')],
+      players: [createPlayer(playerId, socket.id, sanitizeName(name) || 'プレイヤー1')],
       phase: 'lobby', round: 0, deck: [],
       buttonIndex: 0, turnOrder: [], turnIdx: 0, drawRound: 0, chat: []
     };
@@ -355,14 +411,16 @@ io.on('connection', (socket) => {
   });
 
   // ルーム参加
-  socket.on('joinRoom', ({ code, name }) => {
+  socket.on('joinRoom', (data) => {
+    if (!data || typeof data !== 'object') return;
+    const { code, name } = data;
     const room = rooms[code?.toUpperCase()];
     if (!room) return socket.emit('error', { msg: 'ルームが見つかりません' });
     if (room.phase !== 'lobby') return socket.emit('error', { msg: 'ゲームはすでに開始されています' });
     if (room.players.length >= room.maxPlayers) return socket.emit('error', { msg: 'ルームが満員です' });
 
     playerId = generatePlayerId();
-    room.players.push(createPlayer(playerId, socket.id, name || `プレイヤー${room.players.length + 1}`));
+    room.players.push(createPlayer(playerId, socket.id, sanitizeName(name) || `プレイヤー${room.players.length + 1}`));
     currentRoom = code.toUpperCase();
     socket.join(currentRoom);
     socket.emit('roomJoined', { code: currentRoom, playerId });
@@ -379,7 +437,9 @@ io.on('connection', (socket) => {
   });
 
   // ターン確定
-  socket.on('confirmTurn', ({ placements }) => {
+  socket.on('confirmTurn', (data) => {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.placements)) return;
+    const { placements } = data;
     const room = rooms[currentRoom];
     if (!room || room.phase === 'lobby' || room.phase === 'result') return;
     const player = room.players.find(p => p.id === playerId);
@@ -430,15 +490,91 @@ io.on('connection', (socket) => {
   });
 
   // チャット
-  socket.on('chatMsg', ({ msg }) => {
+  socket.on('chatMsg', (data) => {
+    if (!data || typeof data !== 'object') return;
+    const { msg } = data;
     const room = rooms[currentRoom];
     if (!room) return;
     const player = room.players.find(p => p.id === playerId);
     if (!player) return;
-    const entry = { name: player.name, msg: msg.slice(0, 200), time: Date.now() };
+    const safeMsg = typeof msg === 'string' ? escapeHtml(msg.slice(0, 200)) : '';
+    if (!safeMsg) return;
+    const entry = { name: player.name, msg: safeMsg, time: Date.now() };
     room.chat.push(entry);
     if (room.chat.length > 100) room.chat.shift();
     io.to(currentRoom).emit('chatMsg', entry);
+  });
+
+  // 明示的な退出
+  socket.on('leaveRoom', () => {
+    if (!currentRoom) return;
+    const room = rooms[currentRoom];
+    if (!room) return;
+    const player = room.players.find(p => p.id === playerId);
+    if (!player) return;
+
+    // 再接続タイマーがあればクリア
+    if (disconnectTimers[playerId]) {
+      clearTimeout(disconnectTimers[playerId]);
+      delete disconnectTimers[playerId];
+    }
+
+    if (room.phase === 'lobby') {
+      room.players = room.players.filter(p => p.id !== playerId);
+      if (room.players.length === 0) { delete rooms[currentRoom]; return; }
+      if (room.host === playerId) room.host = room.players[0].id;
+      io.to(currentRoom).emit('lobbyUpdate', getLobbyState(room));
+    } else {
+      convertToCPU(room, player);
+    }
+    socket.leave(currentRoom);
+    currentRoom = null;
+    playerId = null;
+  });
+
+  // 再接続
+  socket.on('rejoinRoom', (data) => {
+    if (!data || typeof data !== 'object') return;
+    const { code, savedPlayerId } = data;
+    const room = rooms[code];
+    if (!room) return socket.emit('rejoinFailed');
+    const player = room.players.find(p => p.id === savedPlayerId);
+    if (!player) return socket.emit('rejoinFailed');
+    // 既に接続中（切断もCPUもされていない）なら拒否
+    if (!player.disconnected && !player.isCPU) return socket.emit('rejoinFailed');
+
+    // 再接続タイマーをクリア
+    if (disconnectTimers[savedPlayerId]) {
+      clearTimeout(disconnectTimers[savedPlayerId]);
+      delete disconnectTimers[savedPlayerId];
+    }
+
+    // プレイヤー復帰
+    const wasCPU = player.isCPU;
+    if (player.disconnected || player.isCPU) {
+      player.disconnected = false;
+      player.disconnectedAt = null;
+      if (player.isCPU) {
+        player.isCPU = false;
+        player.name = player.name.replace(/ \(CPU\)$/, '');
+      }
+    }
+    player.socketId = socket.id;
+    playerId = savedPlayerId;
+    currentRoom = code;
+    socket.join(code);
+
+    socket.emit('rejoinSuccess', { code, playerId: savedPlayerId });
+
+    io.to(code).emit('chatMsg', {
+      name: 'システム', msg: `${player.name}が再接続しました`, time: Date.now()
+    });
+
+    if (room.phase === 'lobby') {
+      io.to(code).emit('lobbyUpdate', getLobbyState(room));
+    } else {
+      broadcastState(room);
+    }
   });
 
   // 切断処理
@@ -456,48 +592,42 @@ io.on('connection', (socket) => {
       if (room.host === playerId) room.host = room.players[0].id;
       io.to(currentRoom).emit('lobbyUpdate', getLobbyState(room));
     } else {
-      // ゲーム中: CPUに切り替え
-      player.isCPU = true;
-      player.name += ' (CPU)';
+      // ゲーム中: 再接続猶予を設ける
+      player.disconnected = true;
+      player.disconnectedAt = Date.now();
       io.to(currentRoom).emit('chatMsg', {
-        name: 'システム', msg: `${player.name}が切断しました`, time: Date.now()
+        name: 'システム', msg: `${player.name}が切断しました（再接続を待っています...）`, time: Date.now()
       });
+      broadcastState(room);
 
-      // 自分のターンならCPU自動プレイ
-      const cp = getCurrentPlayer(room);
-      if (cp && cp.id === player.id) {
-        if (room.phase === 'initial' && player.hand.length > 0) {
-          applyPlacements(player, cpuPlaceInitial(player)); player.hand = [];
-          advanceTurn(room);
-        } else if (room.phase === 'draw' && player.hand.length > 0) {
-          applyPlacements(player, cpuPlaceDraw(player)); player.hand = [];
-          advanceTurn(room);
-        }
-      }
-      // FL未完了ならCPU配置
-      if (player.fantasyland && !player.flDone && player.hand.length > 0) {
-        applyPlacements(player, cpuPlaceFantasyland(player));
-        player.hand = []; player.flDone = true;
-        if (room.phase === 'fl_wait') {
-          const allDone = room.players.every(p => p.front.length === 3 && p.middle.length === 5 && p.back.length === 5);
-          if (allDone) endRound(room);
-          else broadcastState(room);
-        } else broadcastState(room);
-      }
+      const savedRoom = currentRoom;
+      const savedPlayerId = playerId;
 
-      // 全員CPUならルーム削除
-      if (room.players.every(p => p.isCPU)) {
-        delete rooms[currentRoom];
-      }
+      // 自分のターンの場合も猶予を与えてからCPU化
+      disconnectTimers[savedPlayerId] = setTimeout(() => {
+        delete disconnectTimers[savedPlayerId];
+        const r = rooms[savedRoom];
+        if (!r) return;
+        const pl = r.players.find(p => p.id === savedPlayerId);
+        if (!pl || !pl.disconnected) return;
+
+        convertToCPU(r, pl);
+      }, RECONNECT_TIMEOUT);
     }
   });
 });
 
 // ===== バリデーションヘルパー =====
 
-/** 配置カードが手札に存在するか検証 */
+const VALID_ROWS = ['front', 'middle', 'back'];
+
+/** 配置カードが手札に存在し、行名が正しいか検証 */
 function validatePlacements(player, placements) {
-  return placements.every(pl => player.hand.some(c => GL.cardId(c) === pl.cid));
+  return placements.every(pl =>
+    typeof pl.cid === 'string' &&
+    VALID_ROWS.includes(pl.row) &&
+    player.hand.some(c => GL.cardId(c) === pl.cid)
+  );
 }
 
 /** 行の容量を超えないか検証 */

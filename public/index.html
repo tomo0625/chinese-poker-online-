@@ -53,6 +53,7 @@ button,input,select{font-family:inherit;touch-action:manipulation}
 .badge-pos{background:rgba(0,0,0,.08);color:var(--dark)}
 .badge-fl{background:#8e44ad;color:#fff}
 .badge-cpu{background:#7f8c8d;color:#fff}
+.badge-dc{background:var(--red);color:#fff;animation:pulse .8s infinite alternate}
 .badge-turn{background:var(--accent2);color:#fff;animation:pulse .8s infinite alternate}
 .badge-done{background:var(--green);color:#fff}
 .badge-fl-hidden{background:#8e44ad;color:#fff}
@@ -60,8 +61,8 @@ button,input,select{font-family:inherit;touch-action:manipulation}
 
 .row-area{display:flex;align-items:center;margin-bottom:4px;gap:6px;flex-wrap:wrap}
 .row-label{font-size:.7em;min-width:65px;text-align:right;font-weight:700;color:var(--accent);opacity:.7}
-.row-cards{display:flex;gap:3px}
-.row-hand{font-size:.65em;color:var(--accent);font-weight:700;min-width:80px}
+.row-cards{display:flex;gap:3px;align-items:center}
+.row-hand{font-size:.65em;color:var(--accent);font-weight:700;white-space:nowrap;margin-left:4px}
 
 .card{width:var(--card-w);height:var(--card-h);background:linear-gradient(145deg,#fff,#f8f6f0);border-radius:7px;position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:13px;box-shadow:0 2px 5px rgba(0,0,0,.12);border:1px solid rgba(0,0,0,.07);user-select:none;flex-shrink:0;transition:transform .15s,box-shadow .15s}
 .card.c-spade{color:#1a1a1a}.card.c-heart{color:var(--red)}.card.c-diamond{color:var(--blue)}.card.c-club{color:var(--club-green)}
@@ -106,9 +107,10 @@ button,input,select{font-family:inherit;touch-action:manipulation}
 #chat-log{height:80px;overflow-y:auto;font-size:.76em;margin-bottom:6px;padding:4px;background:rgba(0,0,0,.03);border-radius:8px}
 #chat-log .chat-name{font-weight:700;color:var(--accent)}
 #chat-log .chat-system{color:#7f8c8d;font-style:italic}
-#chat-input-row{display:flex;gap:4px}
-#chat-input{flex:1;padding:8px 10px;border-radius:8px;border:1.5px solid rgba(0,0,0,.08);font-size:16px;background:rgba(255,255,255,.7)}
-#chat-send{padding:8px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer}
+#chat-input-row{display:flex;gap:6px;align-items:center}
+#chat-input{flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1.5px solid rgba(0,0,0,.08);font-size:16px;background:rgba(255,255,255,.7);font-family:inherit}
+#chat-send{flex-shrink:0;padding:8px 16px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-weight:700;font-size:.88em;cursor:pointer;box-shadow:0 2px 8px rgba(211,84,0,.2);transition:transform .15s}
+#chat-send:hover{transform:translateY(-1px)}
 
 #result-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);z-index:100;overflow-y:auto;padding:20px}
 #result-overlay.show{display:flex;flex-direction:column;align-items:center;padding-top:30px}
@@ -127,7 +129,7 @@ button,input,select{font-family:inherit;touch-action:manipulation}
 @media(max-width:480px){
   :root{--card-w:42px;--card-h:58px}
   .card .suit-tl{font-size:8px}.card .rank-tl{font-size:8px;top:10px}.card .center-suit{font-size:17px}
-  .row-label{min-width:50px;font-size:.63em}.row-hand{font-size:.58em;min-width:55px}
+  .row-label{min-width:50px;font-size:.63em}.row-hand{font-size:.58em}
   .action-row button{padding:9px 12px;font-size:.82em}
   .panel{padding:24px 16px}
 }
@@ -237,6 +239,15 @@ const SUIT_ORDER=GL.SUIT_ORDER;
 let myId=null,isHost=false;
 let staged=[],selectedCards=[],selectedStagedCards=[],GS=null,sortMode='suit'; // 'suit' or 'rank'
 
+// 再接続処理
+socket.on('connect',()=>{
+  const savedId=sessionStorage.getItem('cpk-playerId');
+  const savedRoom=sessionStorage.getItem('cpk-roomCode');
+  if(savedId&&savedRoom){socket.emit('rejoinRoom',{code:savedRoom,savedPlayerId:savedId});}
+});
+socket.on('rejoinSuccess',({code,playerId:pid})=>{myId=pid;sessionStorage.setItem('cpk-playerId',pid);sessionStorage.setItem('cpk-roomCode',code);});
+socket.on('rejoinFailed',()=>{sessionStorage.removeItem('cpk-playerId');sessionStorage.removeItem('cpk-roomCode');});
+
 const $=id=>document.getElementById(id);
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');}
 
@@ -260,8 +271,8 @@ $('btn-create-confirm').onclick=()=>{socket.emit('createRoom',{name:$('my-name')
 $('btn-join').onclick=()=>{const c=$('join-code').value.trim().toUpperCase();const n=$('my-name').value.trim()||'プレイヤー';if(!c){$('home-error').textContent='コードを入力してください';return;}socket.emit('joinRoom',{code:c,name:n});};
 
 // LOBBY
-socket.on('roomCreated',({code,playerId})=>{myId=playerId;isHost=true;showScreen('lobby-screen');});
-socket.on('roomJoined',({code,playerId})=>{myId=playerId;isHost=false;showScreen('lobby-screen');});
+socket.on('roomCreated',({code,playerId})=>{myId=playerId;isHost=true;sessionStorage.setItem('cpk-playerId',playerId);sessionStorage.setItem('cpk-roomCode',code);showScreen('lobby-screen');});
+socket.on('roomJoined',({code,playerId})=>{myId=playerId;isHost=false;sessionStorage.setItem('cpk-playerId',playerId);sessionStorage.setItem('cpk-roomCode',code);showScreen('lobby-screen');});
 socket.on('lobbyUpdate',(d)=>{
   $('room-code').textContent=d.code;
   $('lobby-players').innerHTML=d.players.map(p=>`<div>${p.name}<span class="tag">${p.id===d.host?'ホスト ':''}${p.id===myId?'あなた':''}</span></div>`).join('');
@@ -274,20 +285,30 @@ $('btn-start').onclick=()=>socket.emit('startGame');
 socket.on('error',({msg})=>{$('home-error').textContent=msg;});
 
 // GAME
+let dcTimer=null;
 socket.on('gameState',(state)=>{
   GS=state;showScreen('game-screen');
   staged=[];selectedCards=[];selectedStagedCards=[];
   renderGame();
+  // 切断中プレイヤーがいればカウントダウン更新
+  if(dcTimer){clearInterval(dcTimer);dcTimer=null;}
+  if(GS.players.some(p=>p.disconnected&&p.disconnectedAt)){
+    dcTimer=setInterval(()=>{
+      if(!GS||!GS.players.some(p=>p.disconnected&&p.disconnectedAt)){clearInterval(dcTimer);dcTimer=null;return;}
+      renderPlayers();
+    },1000);
+  }
 });
 
 function renderGame(){
   if(!GS)return;
   const me=GS.players.find(p=>p.isYou);
+  if(!me)return;
   const cp=GS.players.find(p=>p.id===GS.currentPlayerId);
   const isMyTurn=GS.currentPlayerId===myId;
   const myFL=me.fantasyland&&!me.flDone;
 
-  // Message
+  // メッセージバー更新
   if(GS.phase==='fl_wait'){
     $('msg-bar').textContent='ファンタジーランドの配置を待っています...';
   } else if(myFL){
@@ -308,6 +329,7 @@ function renderGame(){
 
 function renderHand(){
   const me=GS.players.find(p=>p.isYou);
+  if(!me)return;
   const area=$('hand-area');
   const isMyTurn=GS.currentPlayerId===myId;
   const myFL=me.fantasyland&&!me.flDone;
@@ -361,6 +383,7 @@ function renderHand(){
 
 function updateBtns(){
   const me=GS.players.find(p=>p.isYou);
+  if(!me)return;
   const n=selectedCards.length;
   const myFL=me.fantasyland&&!me.flDone;
   const needPlace=myFL?13:(GS.phase==='initial'?5:2);
@@ -439,7 +462,7 @@ function renderPlayers(){
           } else h+=renderCard(null);
         }
       }
-      h+=`</div><span class="row-hand">${(!flHidden&&ev)?ev.name:''}</span></div>`;return h;
+      h+=`<span class="row-hand">${(!flHidden&&ev)?ev.name:''}</span></div></div>`;return h;
     };
 
     let badges='';
@@ -447,6 +470,10 @@ function renderPlayers(){
     if(p.position&&p.position!=='BTN')badges+=`<span class="badge-pos">${p.position}</span>`;
     if(p.fantasyland)badges+=`<span class="badge-fl">FL</span>`;
     if(p.isCPU)badges+=`<span class="badge-cpu">CPU</span>`;
+    if(p.disconnected&&p.disconnectedAt){
+      const remain=Math.max(0,Math.ceil((p.disconnectedAt+p.reconnectTimeout-Date.now())/1000));
+      badges+=`<span class="badge-dc">切断中 ${remain}s</span>`;
+    }
     if(isActive)badges+=`<span class="badge-turn">配置中</span>`;
     else if(p.flDone||p.placedCount===13)badges+=`<span class="badge-done">完了</span>`;
 
@@ -494,14 +521,14 @@ socket.on('roundResult',({result,players})=>{
     h+=`<div style="display:flex;align-items:center;gap:4px;margin:3px 0;flex-wrap:wrap"><span style="font-size:.7em;min-width:50px;color:var(--accent)">バック</span>${mkC(p.back)}</div></div>`;
   }
   h+='</div>';
-  h+='<div class="result-section"><h4>総合結果</h4><table class="detail-tbl"><thead><tr><th>プレイヤー</th><th>状態</th><th>得点</th></tr></thead><tbody>';
-  for(let i=0;i<players.length;i++){const e=result.evals[i],s=result.roundScores[i];h+=`<tr><td>${players[i].name}</td><td>${e.fouled?'<span class="neg">ファウル</span>':'OK'}</td><td>${sc(s)}</td></tr>`;}
+  h+='<div class="result-section"><h4>総合結果</h4><table class="detail-tbl"><thead><tr><th>プレイヤー</th><th>状態</th><th>行勝敗</th><th>ロイヤリティ差分</th><th>合計</th></tr></thead><tbody>';
+  for(let i=0;i<players.length;i++){const e=result.evals[i],s=result.roundScores[i],dt=result.details[i];const rw=dt.rowWins,rl=dt.rowLosses;const fv=rw.front-rl.front,mv=rw.middle-rl.middle,bv=rw.back-rl.back,sv=(dt.scoop*3)-(dt.scooped*3);h+=`<tr><td>${players[i].name}</td><td>${e.fouled?'<span class="neg">ファウル</span>':'OK'}</td><td>${sc(fv+mv+bv+sv)}</td><td>${sc(dt.royaltyNet)}</td><td>${sc(s)}</td></tr>`;}
   h+='</tbody></table></div>';
   h+='<div class="result-section"><h4>行勝敗・スクープ</h4><table class="detail-tbl"><thead><tr><th></th><th>F</th><th>M</th><th>B</th><th>スクープ</th><th>合計</th></tr></thead><tbody>';
   for(let i=0;i<players.length;i++){const dt=result.details[i],rw=dt.rowWins,rl=dt.rowLosses;const fv=rw.front-rl.front,mv=rw.middle-rl.middle,bv=rw.back-rl.back,sv=(dt.scoop*3)-(dt.scooped*3);h+=`<tr><td style="text-align:left">${players[i].name}</td><td>${sc(fv)}</td><td>${sc(mv)}</td><td>${sc(bv)}</td><td>${sc(sv)}</td><td>${sc(fv+mv+bv+sv)}</td></tr>`;}
   h+='</tbody></table></div>';
-  h+='<div class="result-section"><h4>役 & ロイヤリティ</h4><table class="detail-tbl"><thead><tr><th></th><th>F</th><th>M</th><th>B</th><th>合計</th></tr></thead><tbody>';
-  for(let i=0;i<players.length;i++){const e=result.evals[i],ry=result.ryDetail[i];if(e.fouled)h+=`<tr><td style="text-align:left">${players[i].name}</td><td colspan="4"><span class="neg">ファウル</span></td></tr>`;else h+=`<tr><td style="text-align:left">${players[i].name}</td><td>${e.front.name}${ry.front?` (+${ry.front})`:''}</td><td>${e.middle.name}${ry.middle?` (+${ry.middle})`:''}</td><td>${e.back.name}${ry.back?` (+${ry.back})`:''}</td><td><strong>${ry.total}</strong></td></tr>`;}
+  h+='<div class="result-section"><h4>役 & ロイヤリティ</h4><table class="detail-tbl"><thead><tr><th></th><th>F</th><th>M</th><th>B</th><th>素点</th><th>差分</th></tr></thead><tbody>';
+  for(let i=0;i<players.length;i++){const e=result.evals[i],ry=result.ryDetail[i],dt=result.details[i];if(e.fouled)h+=`<tr><td style="text-align:left">${players[i].name}</td><td colspan="4"><span class="neg">ファウル</span></td><td>${sc(dt.royaltyNet)}</td></tr>`;else h+=`<tr><td style="text-align:left">${players[i].name}</td><td>${e.front.name}${ry.front?` (+${ry.front})`:''}</td><td>${e.middle.name}${ry.middle?` (+${ry.middle})`:''}</td><td>${e.back.name}${ry.back?` (+${ry.back})`:''}</td><td><strong>${ry.total}</strong></td><td>${sc(dt.royaltyNet)}</td></tr>`;}
   h+='</tbody></table></div>';
   $('result-detail').innerHTML=h;
   $('btn-next-round').style.display=isHost?'':'none';
@@ -510,7 +537,7 @@ socket.on('roundResult',({result,players})=>{
 
 $('btn-next-round').onclick=()=>{$('result-overlay').classList.remove('show');socket.emit('nextRound');};
 $('btn-result-close').onclick=()=>{$('result-overlay').classList.remove('show');};
-$('btn-leave').onclick=()=>location.reload();
+$('btn-leave').onclick=()=>{socket.emit('leaveRoom');sessionStorage.removeItem('cpk-playerId');sessionStorage.removeItem('cpk-roomCode');location.reload();};
 
 // CHAT
 $('chat-send').onclick=sendChat;$('chat-input').onkeydown=e=>{if(e.key==='Enter')sendChat();};

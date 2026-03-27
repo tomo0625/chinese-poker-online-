@@ -57,8 +57,8 @@ button,input,select{font-family:inherit;touch-action:manipulation}
 
 .row-area{display:flex;align-items:center;margin-bottom:5px;gap:8px;flex-wrap:wrap}
 .row-label{font-size:.7em;min-width:65px;text-align:right;font-weight:700;color:var(--accent);opacity:.7}
-.row-cards{display:flex;gap:4px;flex-wrap:wrap}
-.row-hand{font-size:.65em;color:var(--accent);font-weight:700;min-width:80px;white-space:nowrap}
+.row-cards{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.row-hand{font-size:.65em;color:var(--accent);font-weight:700;white-space:nowrap;margin-left:4px}
 
 .card{width:var(--card-w);height:var(--card-h);background:linear-gradient(145deg,#fff,#f8f6f0);border-radius:7px;position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#333;box-shadow:0 2px 5px rgba(0,0,0,.12);border:1px solid rgba(0,0,0,.07);user-select:none;flex-shrink:0;transition:transform .15s,box-shadow .15s}
 .card.c-spade{color:#1a1a1a}
@@ -155,7 +155,7 @@ button,input,select{font-family:inherit;touch-action:manipulation}
 @media(max-width:480px){
   :root{--card-w:42px;--card-h:58px}
   .card .suit-tl{font-size:8px;top:2px;left:3px}.card .rank-tl{font-size:8px;top:10px;left:3px}.card .center-suit{font-size:17px}
-  .row-label{min-width:50px;font-size:.63em}.row-hand{font-size:.58em;min-width:55px}
+  .row-label{min-width:50px;font-size:.63em}.row-hand{font-size:.58em}
   .action-row button{padding:9px 12px;font-size:.82em}
   #placement-btns button{padding:9px 12px;font-size:.82em}
   .setup-card{padding:24px 16px}.setup-card h1{font-size:1.3em}
@@ -438,21 +438,21 @@ function scoreRound(){
     let iW=0,jW=0;
     if(ev[i].fouled&&ev[j].fouled)continue;
     if(ev[i].fouled){
-      rs[j]+=6+ry[j];rs[i]-=6;
+      rs[j]+=6+ry[j];rs[i]-=(6+ry[j]);
       det[j].rowWins.front++;det[j].rowWins.middle++;det[j].rowWins.back++;
       det[i].rowLosses.front++;det[i].rowLosses.middle++;det[i].rowLosses.back++;
       det[j].scoop++;det[i].scooped++;
       det[j].rowNet+=3;det[i].rowNet-=3;
-      det[j].royaltyNet+=ry[j];
+      det[j].royaltyNet+=ry[j];det[i].royaltyNet-=ry[j];
       continue;
     }
     if(ev[j].fouled){
-      rs[i]+=6+ry[i];rs[j]-=6;
+      rs[i]+=6+ry[i];rs[j]-=(6+ry[i]);
       det[i].rowWins.front++;det[i].rowWins.middle++;det[i].rowWins.back++;
       det[j].rowLosses.front++;det[j].rowLosses.middle++;det[j].rowLosses.back++;
       det[i].scoop++;det[j].scooped++;
       det[i].rowNet+=3;det[j].rowNet-=3;
-      det[i].royaltyNet+=ry[i];
+      det[i].royaltyNet+=ry[i];det[j].royaltyNet-=ry[i];
       continue;
     }
     for(const row of['front','middle','back']){
@@ -559,7 +559,7 @@ function renderPlayerArea(p,idx){
         h+=renderCard(cards[i],isStaged?`staged-card ${selClass}`:'');
       } else h+=renderCard(null);
     }
-    h+=`</div><span class="row-hand">${ev?ev.name:''}</span></div>`;return h;
+    h+=`<span class="row-hand">${ev?ev.name:''}</span></div></div>`;return h;
   };
   let body;
   body=rr('フロント（3枚）',frontAll,3,ef,p.front.length)+rr('ミドル（5枚）',middleAll,5,em,p.middle.length)+rr('バック（5枚）',backAll,5,eb,p.back.length);
@@ -930,10 +930,14 @@ function showResult(r){
   h+='</div>';
 
   // Summary table
-  h+='<div class="result-section"><h4>総合結果</h4><table class="detail-tbl"><thead><tr><th>プレイヤー</th><th>状態</th><th>合計</th></tr></thead><tbody>';
+  h+='<div class="result-section"><h4>総合結果</h4><table class="detail-tbl"><thead><tr><th>プレイヤー</th><th>状態</th><th>行勝敗</th><th>ロイヤリティ差分</th><th>合計</th></tr></thead><tbody>';
   for(let i=0;i<G.numPlayers;i++){
-    const e=r.evals[i],s=r.roundScores[i];
-    h+=`<tr><td>${G.players[i].name}</td><td>${e.fouled?'<span class="neg">ファウル</span>':'OK'}</td><td>${sc(s)}</td></tr>`;
+    const e=r.evals[i],s=r.roundScores[i],dt=r.details[i];
+    const rw=dt.rowWins,rl=dt.rowLosses;
+    const fv=rw.front-rl.front,mv=rw.middle-rl.middle,bv=rw.back-rl.back;
+    const scoopVal=(dt.scoop*3)-(dt.scooped*3);
+    const rowTotal=fv+mv+bv+scoopVal;
+    h+=`<tr><td>${G.players[i].name}</td><td>${e.fouled?'<span class="neg">ファウル</span>':'OK'}</td><td>${sc(rowTotal)}</td><td>${sc(dt.royaltyNet)}</td><td>${sc(s)}</td></tr>`;
   }
   h+='</tbody></table></div>';
 
@@ -953,17 +957,18 @@ function showResult(r){
   h+='</tbody></table></div>';
 
   // Hands & royalties
-  h+='<div class="result-section"><h4>役 & ロイヤリティ</h4><table class="detail-tbl"><thead><tr><th></th><th>フロント</th><th>ミドル</th><th>バック</th><th>合計</th></tr></thead><tbody>';
+  h+='<div class="result-section"><h4>役 & ロイヤリティ</h4><table class="detail-tbl"><thead><tr><th></th><th>フロント</th><th>ミドル</th><th>バック</th><th>素点</th><th>差分</th></tr></thead><tbody>';
   for(let i=0;i<G.numPlayers;i++){
-    const e=r.evals[i],ry=r.ryDetail[i];
+    const e=r.evals[i],ry=r.ryDetail[i],dt=r.details[i];
     if(e.fouled){
-      h+=`<tr><td style="text-align:left">${G.players[i].name}</td><td colspan="4"><span class="neg">ファウル（得点なし）</span></td></tr>`;
+      h+=`<tr><td style="text-align:left">${G.players[i].name}</td><td colspan="4"><span class="neg">ファウル（得点なし）</span></td><td>${sc(dt.royaltyNet)}</td></tr>`;
     } else {
       h+=`<tr><td style="text-align:left">${G.players[i].name}</td>`;
       h+=`<td>${e.front.name}${ry.front?` <strong>(+${ry.front})</strong>`:''}</td>`;
       h+=`<td>${e.middle.name}${ry.middle?` <strong>(+${ry.middle})</strong>`:''}</td>`;
       h+=`<td>${e.back.name}${ry.back?` <strong>(+${ry.back})</strong>`:''}</td>`;
-      h+=`<td><strong>${ry.total}</strong></td></tr>`;
+      h+=`<td><strong>${ry.total}</strong></td>`;
+      h+=`<td>${sc(dt.royaltyNet)}</td></tr>`;
     }
   }
   h+='</tbody></table></div>';
@@ -989,12 +994,6 @@ function updateNameFields(){
 updateNameFields();
 
 $('sel-mode').addEventListener('change',()=>{
-  const sel=$('sel-players');
-  if($('sel-mode').value==='local'){
-    sel.innerHTML='<option value="2">2人</option><option value="3">3人</option>';
-  } else {
-    sel.innerHTML='<option value="2">2人</option><option value="3">3人</option><option value="4">4人</option>';
-  }
   updateNameFields();
 });
 $('sel-players').addEventListener('change',updateNameFields);
