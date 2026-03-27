@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ちゃいぽ オフライン</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+:root{--bg1:#fce4b8;--bg2:#f5c882;--bg3:#e8a84c;--accent:#d35400;--accent2:#e67e22;--dark:#2c1810;--card-w:50px;--card-h:72px;--red:#c0392b;--green:#27ae60;--blue:#2471a3;--club-green:#1e8449;--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.28)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;background:linear-gradient(160deg,var(--bg1),var(--bg2) 40%,var(--bg3));color:var(--dark);min-height:100vh;overflow-x:hidden}
+button,input,select{font-family:inherit;touch-action:manipulation}
+
+#setup-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:20px;text-align:center}
+.setup-card{background:var(--glass2);backdrop-filter:blur(16px);border-radius:20px;padding:32px 28px;box-shadow:0 8px 32px rgba(0,0,0,.1);max-width:420px;width:100%}
+.setup-card h1{font-size:1.6em;font-weight:900;margin-bottom:4px;background:linear-gradient(135deg,var(--accent),var(--dark));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.setup-card h2{font-size:.82em;margin-bottom:28px;opacity:.6;font-weight:400;letter-spacing:1px}
+.setup-group{margin-bottom:14px;text-align:left}
+.setup-group label{display:block;margin-bottom:4px;font-size:.88em;font-weight:700;color:var(--accent)}
+.setup-group select{width:100%;font-size:16px;padding:11px 14px;border-radius:12px;border:2px solid rgba(0,0,0,.08);background:rgba(255,255,255,.7);color:var(--dark);font-family:inherit;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+#start-btn{width:100%;margin-top:8px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-weight:900;font-size:1.1em;padding:14px;border-radius:14px;border:none;cursor:pointer;box-shadow:0 4px 16px rgba(211,84,0,.3);transition:transform .15s;letter-spacing:1px}
+#start-btn:hover{transform:translateY(-2px)}
+#name-fields{display:flex;flex-direction:column;gap:8px}
+#name-fields input{width:100%;font-size:16px;padding:11px 14px;border-radius:12px;border:2px solid rgba(0,0,0,.08);background:rgba(255,255,255,.7);color:var(--dark);font-family:inherit}
+#name-fields input::placeholder{color:rgba(0,0,0,.3)}
+#rules-link{display:block;margin-top:14px;text-align:center;color:var(--accent);font-weight:700;font-size:.95em;text-decoration:none;padding:10px;border-radius:12px;border:1.5px solid rgba(0,0,0,.1);background:var(--glass2);transition:background .15s}
+#rules-link:hover{background:rgba(255,255,255,.45)}
+
+#top-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 0;margin-bottom:6px}
+#top-bar h3{font-size:.9em;font-weight:700;opacity:.7}
+.btn-home{background:var(--glass2);border:1.5px solid rgba(0,0,0,.1);color:var(--accent);font-weight:700;font-size:.8em;padding:6px 14px;border-radius:10px;cursor:pointer;backdrop-filter:blur(8px);transition:background .15s}
+.btn-home:hover{background:rgba(255,255,255,.45)}
+
+#game-screen{display:none;padding:10px 12px;max-width:920px;margin:0 auto}
+#game-layout{display:flex;gap:12px;align-items:flex-start}
+#game-main{flex:1;min-width:0}
+.side-section{margin-bottom:10px}
+.side-section h5{color:var(--accent);font-weight:700;font-size:.95em;margin-bottom:3px;padding-bottom:2px;border-bottom:1.5px solid rgba(0,0,0,.08)}
+.side-tbl{width:100%;border-collapse:collapse}
+.side-tbl td{padding:2px 4px}
+.side-tbl td:last-child{text-align:right;font-weight:700;color:var(--accent)}
+.side-tbl tr:nth-child(odd){background:rgba(0,0,0,.02)}
+.side-fl{margin-top:6px;padding:8px;background:rgba(211,84,0,.08);border-radius:10px}
+.side-fl h5{color:var(--accent);font-weight:700;font-size:.95em;margin-bottom:4px;border:none;padding:0}
+.side-fl p{line-height:1.5;font-size:.95em}
+#msg-bar{text-align:center;padding:10px;font-size:.88em;font-weight:700;background:var(--glass2);backdrop-filter:blur(8px);border-radius:12px;margin-bottom:8px;min-height:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.06);color:var(--accent)}
+
+.player-area{background:var(--glass);backdrop-filter:blur(12px);border-radius:14px;padding:10px 12px;margin-bottom:8px;position:relative;box-shadow:0 2px 12px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.4);border:1.5px solid rgba(255,255,255,.25);transition:box-shadow .2s,border-color .2s}
+.player-area.current{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent),0 4px 20px rgba(211,84,0,.15)}
+.player-area.fouled{border-color:var(--red);box-shadow:0 0 0 2px var(--red),0 4px 20px rgba(192,57,43,.15)}
+.player-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.player-name{font-weight:900;font-size:1em;background:linear-gradient(135deg,var(--dark),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.player-score{color:var(--accent);font-weight:700;font-size:.9em}
+.foul-badge{background:var(--red);color:#fff;padding:2px 10px;border-radius:8px;font-size:.75em;font-weight:700;display:none;letter-spacing:1px}
+.player-area.fouled .foul-badge{display:inline-block}
+.player-area .hidden-hand{font-size:.75em;opacity:.5;font-style:italic;margin-top:4px}
+
+.row-area{display:flex;align-items:center;margin-bottom:5px;gap:8px;flex-wrap:wrap}
+.row-label{font-size:.7em;min-width:65px;text-align:right;font-weight:700;color:var(--accent);opacity:.7}
+.row-cards{display:flex;gap:4px;flex-wrap:wrap}
+.row-hand{font-size:.65em;color:var(--accent);font-weight:700;min-width:80px;white-space:nowrap}
+
+.card{width:var(--card-w);height:var(--card-h);background:linear-gradient(145deg,#fff,#f8f6f0);border-radius:7px;position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#333;box-shadow:0 2px 5px rgba(0,0,0,.12);border:1px solid rgba(0,0,0,.07);user-select:none;flex-shrink:0;transition:transform .15s,box-shadow .15s}
+.card.c-spade{color:#1a1a1a}
+.card.c-heart{color:var(--red)}
+.card.c-diamond{color:var(--blue)}
+.card.c-club{color:var(--club-green)}
+.card.joker-card{color:#8e44ad;background:linear-gradient(145deg,#f5eef8 0%,#e8daef 100%)}
+.card .suit-tl{position:absolute;top:3px;left:5px;font-size:10px;line-height:1}
+.card .rank-tl{position:absolute;top:14px;left:5px;font-size:10px;line-height:1}
+.card .center-suit{font-size:24px}
+.card.empty{background:rgba(0,0,0,.04);border:2px dashed rgba(0,0,0,.12);box-shadow:none}
+.card.empty .center-suit{font-size:12px;opacity:.3;color:var(--dark)}
+.card.selectable{cursor:pointer;touch-action:manipulation}
+.card.selectable:hover{transform:translateY(-8px) scale(1.04);box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.card.selectable:active{transform:translateY(-6px) scale(1.02);box-shadow:0 4px 12px rgba(0,0,0,.25)}
+
+#hand-area{background:var(--glass2);backdrop-filter:blur(12px);border-radius:14px;padding:12px;margin-bottom:8px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.08);border:1.5px solid rgba(255,255,255,.3)}
+#hand-area h3{margin-bottom:8px;font-size:.88em;font-weight:700;color:var(--accent)}
+#hand-cards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#hand-cards .card.selected{transform:translateY(-12px) scale(1.06);box-shadow:0 0 0 3px var(--accent),0 10px 24px rgba(0,0,0,.25)}
+
+#placement-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+#placement-btns button{padding:10px 22px;border-radius:10px;border:none;font-size:.95em;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .12s,opacity .2s,box-shadow .15s;letter-spacing:1px;touch-action:manipulation}
+#placement-btns button:disabled{opacity:.35;cursor:default}
+#placement-btns button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.btn-front{background:linear-gradient(135deg,#2ecc71,#27ae60);color:#fff}
+.btn-middle{background:linear-gradient(135deg,#3498db,#2980b9);color:#fff}
+.btn-back{background:linear-gradient(135deg,#e74c3c,#c0392b);color:#fff}
+
+.btn-undo{background:linear-gradient(135deg,#f39c12,#e67e22);color:#fff}
+.btn-undo-all{background:linear-gradient(135deg,#e74c3c,#c0392b);color:#fff}
+.btn-confirm{background:linear-gradient(135deg,#8e44ad,#6c3483);color:#fff;font-size:1.05em!important;padding:10px 30px!important}
+
+#sel-count{font-size:.8em;color:var(--accent);margin-top:6px;min-height:20px}
+#action-btns{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+#action-btns button{padding:10px 22px;border-radius:10px;border:none;font-size:.95em;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .12s,opacity .2s,box-shadow .15s;letter-spacing:1px;touch-action:manipulation}
+#action-btns button:disabled{opacity:.35;cursor:default}
+#action-btns button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.staged-card{opacity:.7;outline:2px dashed var(--accent);outline-offset:-2px;cursor:pointer}
+.staged-card:hover{opacity:.9;outline-color:var(--red)}
+.staged-card.staged-selected{outline:3px solid var(--red);opacity:1;transform:translateY(-4px)}
+
+#score-board{background:var(--glass);border-radius:14px;padding:12px;margin-bottom:8px;border:1.5px solid rgba(255,255,255,.25)}
+#score-board h3{text-align:center;margin-bottom:6px;font-weight:700;color:var(--accent);font-size:.85em}
+#round-count{font-size:.8em;font-weight:700;color:var(--accent);border-bottom:none;padding-top:8px}
+#score-table{width:100%;border-collapse:collapse;font-size:.85em;table-layout:fixed}
+#score-table th,#score-table td{padding:8px 12px;text-align:center;border-bottom:1px solid rgba(0,0,0,.06)}
+#score-table th{color:var(--accent);font-weight:700;font-size:.8em;letter-spacing:.5px}
+#score-table td{font-weight:700}
+#score-table tfoot td{border-bottom:none}
+
+#round-result{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);z-index:100;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#round-result.show{display:flex}
+#round-result-inner{background:linear-gradient(160deg,#fef9ef,#fce4b8);border-radius:20px;padding:28px;max-width:500px;width:100%;text-align:center;max-height:90vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.2);border:1.5px solid rgba(255,255,255,.5)}
+#round-result-inner h2{margin-bottom:16px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--dark));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#round-result-inner .mc{width:34px;height:48px;background:linear-gradient(145deg,#fff,#f8f6f0);border-radius:5px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:10px;box-shadow:0 1px 3px rgba(0,0,0,.1);border:1px solid rgba(0,0,0,.06);flex-shrink:0;line-height:1}
+#round-result-inner .mc .mc-rank{font-size:9px}
+#round-result-inner .mc .mc-suit{font-size:13px}
+#round-result-inner .mc.s{color:#1a1a1a}
+#round-result-inner .mc.h{color:var(--red)}
+#round-result-inner .mc.d{color:#2471a3}
+#round-result-inner .mc.c{color:#1e8449}
+#round-result-inner table{width:100%;border-collapse:collapse;margin-bottom:16px;font-size:.9em}
+#round-result-inner th,#round-result-inner td{padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.08);text-align:center}
+#round-result-inner th{color:var(--accent);font-weight:700}
+.result-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#next-round-btn,#result-home-btn{font-weight:700;font-size:1em;padding:12px 28px;border-radius:12px;border:none;cursor:pointer;font-family:inherit;transition:transform .15s;letter-spacing:1px}
+#next-round-btn{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;box-shadow:0 4px 16px rgba(211,84,0,.3)}
+#next-round-btn:hover{transform:translateY(-2px)}
+#result-home-btn{background:var(--glass2);color:var(--accent);border:1.5px solid rgba(0,0,0,.1)}
+#result-home-btn:hover{background:rgba(255,255,255,.5)}
+
+/* Pass screen for local multiplayer */
+#pass-screen{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);z-index:90;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+#pass-screen.show{display:flex}
+#pass-inner{background:linear-gradient(160deg,#fef9ef,#fce4b8);border-radius:20px;padding:32px;text-align:center;max-width:400px;width:100%;box-shadow:0 12px 48px rgba(0,0,0,.2)}
+#pass-inner h2{margin-bottom:12px;color:var(--accent);font-weight:900}
+#pass-inner p{margin-bottom:20px;font-size:.95em}
+#pass-btn{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;font-weight:700;font-size:1.1em;padding:12px 36px;border-radius:12px;border:none;cursor:pointer;font-family:inherit;letter-spacing:1px}
+
+/* Result detail tables */
+.result-section{margin-bottom:14px;text-align:left}
+.result-section h4{font-size:.85em;color:var(--accent);font-weight:700;margin-bottom:6px;text-align:center}
+.detail-tbl{width:100%;border-collapse:collapse;font-size:.82em}
+.detail-tbl th{color:var(--accent);font-weight:700;font-size:.78em;padding:4px 6px;border-bottom:2px solid rgba(0,0,0,.1);text-align:center}
+.detail-tbl td{padding:4px 6px;border-bottom:1px solid rgba(0,0,0,.06);text-align:center}
+.detail-tbl .pos{color:var(--green);font-weight:700}
+.detail-tbl .neg{color:var(--red);font-weight:700}
+.detail-tbl .zero{opacity:.4}
+
+@media(max-width:768px){
+  #game-layout{flex-direction:column}
+}
+@media(max-width:480px){
+  :root{--card-w:42px;--card-h:58px}
+  .card .suit-tl{font-size:8px;top:2px;left:3px}.card .rank-tl{font-size:8px;top:10px;left:3px}.card .center-suit{font-size:17px}
+  .row-label{min-width:50px;font-size:.63em}.row-hand{font-size:.58em;min-width:55px}
+  .action-row button{padding:9px 12px;font-size:.82em}
+  #placement-btns button{padding:9px 12px;font-size:.82em}
+  .setup-card{padding:24px 16px}.setup-card h1{font-size:1.3em}
+  .player-area{padding:8px 10px}
+}
+</style>
+</head>
+<body>
+
+<div id="setup-screen">
+  <div class="setup-card">
+    <h1>ちゃいぽ</h1>
+    <h2>OFFLINE</h2>
+    <div class="setup-group">
+      <label>対戦モード</label>
+      <select id="sel-mode">
+        <option value="local">ローカル対戦（交代プレイ）</option>
+        <option value="cpu">CPU対戦</option>
+      </select>
+    </div>
+    <div class="setup-group">
+      <label>プレイヤー人数</label>
+      <select id="sel-players">
+        <option value="2">2人</option>
+        <option value="3">3人</option>
+      </select>
+    </div>
+    <div class="setup-group">
+      <label>ジョーカー枚数</label>
+      <select id="sel-jokers">
+        <option value="0">0枚（なし）</option>
+        <option value="1">1枚</option>
+        <option value="2">2枚</option>
+      </select>
+    </div>
+    <div id="name-inputs" class="setup-group">
+      <label>プレイヤー名</label>
+      <div id="name-fields"></div>
+    </div>
+    <button id="start-btn">ゲーム開始</button>
+    <a href="/" id="online-link" style="display:block;margin-top:10px;text-align:center;color:var(--accent);font-weight:700;font-size:.95em;text-decoration:none;padding:10px;border-radius:12px;border:1.5px solid rgba(0,0,0,.1);background:var(--glass2)">オンライン対戦へ</a>
+    <a href="rules.html" id="rules-link">ルール説明</a>
+  </div>
+</div>
+
+<div id="game-screen">
+  <div id="top-bar">
+    <h3>ちゃいぽ</h3>
+    <div style="display:flex;gap:6px">
+      <button class="btn-home" id="btn-ref-toggle">役一覧</button>
+      <button class="btn-home" id="game-home-btn">トップへ戻る</button>
+    </div>
+  </div>
+  <div id="msg-bar"></div>
+  <div id="ref-panel" style="display:none;background:var(--glass);backdrop-filter:blur(12px);border-radius:14px;padding:12px;margin-bottom:8px;border:1.5px solid rgba(255,255,255,.25);font-size:.72em">
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px"><h4 style="color:var(--accent);margin-bottom:4px">フロント（3枚）</h4><table style="width:100%;border-collapse:collapse"><tr><td>66</td><td style="text-align:right;font-weight:700;color:var(--accent)">1</td></tr><tr><td>77</td><td style="text-align:right;font-weight:700;color:var(--accent)">2</td></tr><tr><td>88</td><td style="text-align:right;font-weight:700;color:var(--accent)">3</td></tr><tr><td>99</td><td style="text-align:right;font-weight:700;color:var(--accent)">4</td></tr><tr><td>TT</td><td style="text-align:right;font-weight:700;color:var(--accent)">5</td></tr><tr><td>JJ</td><td style="text-align:right;font-weight:700;color:var(--accent)">6</td></tr><tr><td>QQ</td><td style="text-align:right;font-weight:700;color:var(--accent)">7</td></tr><tr><td>KK</td><td style="text-align:right;font-weight:700;color:var(--accent)">8</td></tr><tr><td>AA</td><td style="text-align:right;font-weight:700;color:var(--accent)">9</td></tr><tr><td>222〜AAA</td><td style="text-align:right;font-weight:700;color:var(--accent)">10〜22</td></tr></table></div>
+      <div style="flex:1;min-width:140px"><h4 style="color:var(--accent);margin-bottom:4px">ミドル（5枚）</h4><table style="width:100%;border-collapse:collapse"><tr><td>スリーカード</td><td style="text-align:right;font-weight:700;color:var(--accent)">2</td></tr><tr><td>ストレート</td><td style="text-align:right;font-weight:700;color:var(--accent)">4</td></tr><tr><td>フラッシュ</td><td style="text-align:right;font-weight:700;color:var(--accent)">8</td></tr><tr><td>フルハウス</td><td style="text-align:right;font-weight:700;color:var(--accent)">12</td></tr><tr><td>フォーカード</td><td style="text-align:right;font-weight:700;color:var(--accent)">20</td></tr><tr><td>ストレートフラッシュ</td><td style="text-align:right;font-weight:700;color:var(--accent)">30</td></tr><tr><td>ロイヤルストレートフラッシュ</td><td style="text-align:right;font-weight:700;color:var(--accent)">50</td></tr><tr><td>ファイブカード</td><td style="text-align:right;font-weight:700;color:var(--accent)">100</td></tr></table></div>
+      <div style="flex:1;min-width:140px"><h4 style="color:var(--accent);margin-bottom:4px">バック（5枚）</h4><table style="width:100%;border-collapse:collapse"><tr><td>ストレート</td><td style="text-align:right;font-weight:700;color:var(--accent)">2</td></tr><tr><td>フラッシュ</td><td style="text-align:right;font-weight:700;color:var(--accent)">4</td></tr><tr><td>フルハウス</td><td style="text-align:right;font-weight:700;color:var(--accent)">6</td></tr><tr><td>フォーカード</td><td style="text-align:right;font-weight:700;color:var(--accent)">10</td></tr><tr><td>ストレートフラッシュ</td><td style="text-align:right;font-weight:700;color:var(--accent)">15</td></tr><tr><td>ロイヤルストレートフラッシュ</td><td style="text-align:right;font-weight:700;color:var(--accent)">25</td></tr><tr><td>ファイブカード</td><td style="text-align:right;font-weight:700;color:var(--accent)">50</td></tr></table></div>
+    </div>
+    <div style="margin-top:8px;padding:6px 8px;background:rgba(211,84,0,.06);border-radius:8px;font-size:.95em"><strong>ファンタジーランド突入:</strong> フロントQQ以上（ファウルなし）| QQ→14枚, KK→15枚, AA→16枚, スリーカード→17枚<br><strong>ファンタジーランド滞在:</strong> フロント:スリーカード / ミドル:フルハウス以上 / バック:フォーカード以上</div>
+  </div>
+  <div id="game-layout">
+    <div id="game-main">
+      <div id="hand-area" style="display:none;">
+        <h3 id="hand-label">手札</h3>
+        <div id="hand-cards"></div>
+        <div id="sel-count"></div>
+        <div id="placement-btns">
+          <button class="btn-front" id="btn-front" disabled>フロント</button>
+          <button class="btn-middle" id="btn-middle" disabled>ミドル</button>
+          <button class="btn-back" id="btn-back" disabled>バック</button>
+          <!-- discard is automatic -->
+        </div>
+        <div id="action-btns">
+          <button class="btn-undo" id="btn-undo" disabled>戻す</button>
+          <button class="btn-undo-all" id="btn-undo-all" disabled>全戻し</button>
+          <button class="btn-confirm" id="btn-confirm" disabled>決定</button>
+        </div>
+      </div>
+      <div id="players-container"></div>
+      <div id="score-board">
+        <h3>スコアボード</h3>
+        <table id="score-table">
+          <thead><tr><th>プレイヤー</th><th>合計</th></tr></thead>
+          <tbody></tbody>
+          <tfoot><tr><td colspan="2" id="round-count"></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="pass-screen">
+  <div id="pass-inner">
+    <h2 id="pass-title">次のプレイヤー</h2>
+    <p id="pass-msg"></p>
+    <button id="pass-btn">準備OK</button>
+  </div>
+</div>
+
+<div id="round-result">
+  <div id="round-result-inner">
+    <h2>ラウンド結果</h2>
+    <div id="result-detail"></div>
+    <div class="result-btns">
+      <button id="next-round-btn">次のラウンドへ</button>
+      <button id="result-home-btn">トップへ戻る</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const RANK_VAL = {2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,J:11,Q:12,K:13,A:14};
+const SUIT_CLASS = {'♠':'c-spade','♥':'c-heart','♦':'c-diamond','♣':'c-club'};
+
+let G = {};
+
+function initGame(numPlayers, numJokers, mode, names) {
+  G = { numPlayers, numJokers, mode, players: [], deck: [],
+    phase:'initial', currentPlayer:0, placedThisTurn:0,
+    totalScores: new Array(numPlayers).fill(0), round:0,
+    selectedCards:[],
+    buttonIndex: Math.floor(Math.random()*numPlayers),
+    turnOrder:[], turnIdx:0 };
+  for (let i = 0; i < numPlayers; i++) {
+    const isHuman = mode === 'local' || i === 0;
+    const name = names && names[i] ? names[i] : (mode === 'local' ? `プレイヤー ${i+1}` : (i === 0 ? 'あなた' : `CPU ${i}`));
+    G.players.push({ name, hand:[], front:[], middle:[], back:[], isHuman, score:0, fantasyland:false, flCards:0 });
+  }
+}
+
+function getTurnOrder() {
+  const n=G.numPlayers, order=[];
+  for(let i=1;i<=n;i++) order.push((G.buttonIndex+i)%n);
+  return order; // UTG first, BTN last
+}
+
+function getPositionLabel(idx) {
+  const n=G.numPlayers, offset=(idx-G.buttonIndex+n)%n;
+  if(offset===0)return 'BTN';
+  if(n===2)return 'UTG';
+  return offset===1?'UTG':'CO';
+}
+
+function createDeck(n) {
+  const d = [];
+  for (const s of SUITS) for (const r of RANKS) d.push({suit:s,rank:r,isJoker:false});
+  for (let i=0;i<n;i++) d.push({suit:'★',rank:'JK',isJoker:true});
+  return shuffle(d);
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cardId(c){return c.isJoker?`JK_${c._id}`:`${c.rank}${c.suit}`}
+
+// ===== EVAL =====
+function evaluateHand5(cards){
+  if(cards.length<5)return{rank:-1,score:0,name:''};
+  const jk=cards.filter(c=>c.isJoker).length,nm=cards.filter(c=>!c.isJoker);
+  return jk===0?evalN5(cards):evalJ5(nm,jk);
+}
+function evalN5(cards){
+  const r=cards.map(c=>RANK_VAL[c.rank]).sort((a,b)=>b-a);
+  const s=cards.map(c=>c.suit),fl=s.every(x=>x===s[0]),st=chkSt(r),g=grp(r);
+  if(fl&&st){const h=stHi(r);return{rank:h===14?9:8,score:h,name:h===14?'ロイヤルフラッシュ':'ストレートフラッシュ'}}
+  if(g[0][1]===4)return{rank:7,score:g[0][0]*100+g[1][0],name:'フォーカード'};
+  if(g[0][1]===3&&g[1][1]===2)return{rank:6,score:g[0][0]*100+g[1][0],name:'フルハウス'};
+  if(fl)return{rank:5,score:rsc(r),name:'フラッシュ'};
+  if(st)return{rank:4,score:stHi(r),name:'ストレート'};
+  if(g[0][1]===3)return{rank:3,score:g[0][0]*10000+kk(g,1),name:'スリーカード'};
+  if(g[0][1]===2&&g[1][1]===2)return{rank:2,score:Math.max(g[0][0],g[1][0])*10000+Math.min(g[0][0],g[1][0])*100+g[2][0],name:'ツーペア'};
+  if(g[0][1]===2)return{rank:1,score:g[0][0]*10000+kk(g,1),name:'ワンペア'};
+  return{rank:0,score:rsc(r),name:'ハイカード'};
+}
+function evalJ5(nm,jc){
+  let best={rank:-1,score:-1};const tc=[];
+  const have=new Set(nm.map(c=>c.rank+c.suit));
+  for(const s of SUITS)for(const r of RANKS)if(!have.has(r+s))tc.push({suit:s,rank:r,isJoker:false});
+  if(jc===1){for(const t of tc){const e=evalN5([...nm,t]);if(cmpE(e,best)>0)best=e}}
+  else if(jc===2){for(const t1 of tc)for(const t2 of tc){const e=evalN5([...nm,t1,t2]);if(cmpE(e,best)>0)best=e}}
+  else{best={rank:9,score:14,name:'ロイヤルフラッシュ'}}
+  return best;
+}
+function evaluateHand3(cards){
+  if(cards.length<3)return{rank:-1,score:0,name:''};
+  const jk=cards.filter(c=>c.isJoker).length,nm=cards.filter(c=>!c.isJoker);
+  return jk===0?evalN3(cards):evalJ3(nm,jk);
+}
+function evalN3(cards){
+  const r=cards.map(c=>RANK_VAL[c.rank]).sort((a,b)=>b-a),g=grp(r);
+  if(g[0][1]===3)return{rank:3,score:g[0][0],name:'スリーカード'};
+  if(g[0][1]===2)return{rank:1,score:g[0][0]*100+g[1][0],name:'ワンペア'};
+  return{rank:0,score:rsc(r),name:'ハイカード'};
+}
+function evalJ3(nm,jc){
+  let best={rank:-1,score:-1};const tc=[];
+  const have=new Set(nm.map(c=>c.rank+c.suit));
+  for(const s of SUITS)for(const r of RANKS)if(!have.has(r+s))tc.push({suit:s,rank:r,isJoker:false});
+  if(jc===1){for(const t of tc){const e=evalN3([...nm,t]);if(cmpE(e,best)>0)best=e}}
+  else if(jc===2){for(const t1 of tc)for(const t2 of tc){const e=evalN3([...nm,t1,t2]);if(cmpE(e,best)>0)best=e}}
+  else best={rank:3,score:14,name:'スリーカード'};
+  return best;
+}
+function cmpE(a,b){return a.rank!==b.rank?a.rank-b.rank:a.score-b.score}
+function chkSt(r){const u=[...new Set(r)].sort((a,b)=>b-a);if(u.length!==5)return false;return u[0]-u[4]===4||(u[0]===14&&u[1]===5&&u[4]===2)}
+function stHi(r){const u=[...new Set(r)].sort((a,b)=>b-a);return u[0]===14&&u[1]===5?5:u[0]}
+function grp(r){const c={};for(const v of r)c[v]=(c[v]||0)+1;return Object.entries(c).map(([k,v])=>[+k,v]).sort((a,b)=>b[1]-a[1]||b[0]-a[0])}
+function kk(g,si){let s=0,m=1;for(let i=g.length-1;i>=si;i--){s+=g[i][0]*m;m*=100}return s}
+function rsc(r){let s=0,m=1;for(let i=r.length-1;i>=0;i--){s+=r[i]*m;m*=100}return s}
+
+// ===== ROYALTIES =====
+function calcRoyalty(row,ev){
+  if(row==='back'){if(ev.rank===9)return 25;if(ev.rank===8)return 15;if(ev.rank===7)return 10;if(ev.rank===6)return 6;if(ev.rank===5)return 4;if(ev.rank===4)return 2;return 0}
+  if(row==='middle'){if(ev.rank===9)return 50;if(ev.rank===8)return 30;if(ev.rank===7)return 20;if(ev.rank===6)return 12;if(ev.rank===5)return 8;if(ev.rank===4)return 4;if(ev.rank===3)return 2;return 0}
+  if(ev.rank===3)return ev.score-2+10;
+  if(ev.rank===1){const pr=Math.floor(ev.score/100);return pr>=6?pr-5:0}return 0;
+}
+
+function getMainRank(cards,ev){
+  if(ev.rank<=0)return 0;
+  const ranks=cards.filter(c=>!c.isJoker).map(c=>RANK_VAL[c.rank]);
+  const cnt={};for(const r of ranks)cnt[r]=(cnt[r]||0)+1;
+  let mr=0,mc=0;for(const[r,c]of Object.entries(cnt)){if(c>mc||(c===mc&&+r>mr)){mc=c;mr=+r;}}
+  return mr;
+}
+function isFouled(p){
+  if(p.front.length!==3||p.middle.length!==5||p.back.length!==5)return false;
+  const ef=evaluateHand3(p.front),em=evaluateHand5(p.middle),eb=evaluateHand5(p.back);
+  if(cmpE(eb,em)<0)return true;
+  if(em.rank>ef.rank)return false;
+  if(em.rank<ef.rank)return true;
+  const mm=getMainRank(p.middle,em),fm=getMainRank(p.front,ef);
+  if(mm<fm)return true;
+  return false;
+}
+
+// ===== FANTASYLAND =====
+function checkFantasylandEntry(p){
+  // Returns number of FL cards, or 0 if no entry
+  if(isFouled(p))return 0;
+  const ef=evaluateHand3(p.front);
+  if(ef.rank===3){// trips
+    return 17;
+  }
+  if(ef.rank===1){// pair
+    const pr=Math.floor(ef.score/100);
+    if(pr===14)return 16; // AA
+    if(pr===13)return 15; // KK
+    if(pr>=12)return 14;  // QQ
+  }
+  return 0;
+}
+
+function checkFantasylandStay(p){
+  // Returns true if player stays in FL
+  if(isFouled(p))return false;
+  const ef=evaluateHand3(p.front),em=evaluateHand5(p.middle),eb=evaluateHand5(p.back);
+  if(ef.rank===3)return true;       // front trips
+  if(em.rank>=6)return true;         // middle full house+
+  if(eb.rank>=7)return true;         // back quads+
+  return false;
+}
+
+// ===== SCORING =====
+function scoreRound(){
+  const n=G.numPlayers;
+  const ev=G.players.map(p=>({front:evaluateHand3(p.front),middle:evaluateHand5(p.middle),back:evaluateHand5(p.back),fouled:isFouled(p)}));
+  const rs=new Array(n).fill(0);
+  // Per-row royalties
+  const ryDetail=ev.map(e=>{
+    if(e.fouled)return{front:0,middle:0,back:0,total:0};
+    const f=calcRoyalty('front',e.front),m=calcRoyalty('middle',e.middle),b=calcRoyalty('back',e.back);
+    return{front:f,middle:m,back:b,total:f+m+b};
+  });
+  const ry=ryDetail.map(r=>r.total);
+  // Detail tracking per player
+  const det=Array.from({length:n},()=>({rowWins:{front:0,middle:0,back:0},rowLosses:{front:0,middle:0,back:0},scoop:0,scooped:0,royaltyNet:0,rowNet:0}));
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    let iW=0,jW=0;
+    if(ev[i].fouled&&ev[j].fouled)continue;
+    if(ev[i].fouled){
+      rs[j]+=6+ry[j];rs[i]-=6;
+      det[j].rowWins.front++;det[j].rowWins.middle++;det[j].rowWins.back++;
+      det[i].rowLosses.front++;det[i].rowLosses.middle++;det[i].rowLosses.back++;
+      det[j].scoop++;det[i].scooped++;
+      det[j].rowNet+=3;det[i].rowNet-=3;
+      det[j].royaltyNet+=ry[j];
+      continue;
+    }
+    if(ev[j].fouled){
+      rs[i]+=6+ry[i];rs[j]-=6;
+      det[i].rowWins.front++;det[i].rowWins.middle++;det[i].rowWins.back++;
+      det[j].rowLosses.front++;det[j].rowLosses.middle++;det[j].rowLosses.back++;
+      det[i].scoop++;det[j].scooped++;
+      det[i].rowNet+=3;det[j].rowNet-=3;
+      det[i].royaltyNet+=ry[i];
+      continue;
+    }
+    for(const row of['front','middle','back']){
+      const c=cmpE(ev[i][row],ev[j][row]);
+      if(c>0){rs[i]++;rs[j]--;iW++;det[i].rowWins[row]++;det[j].rowLosses[row]++}
+      else if(c<0){rs[j]++;rs[i]--;jW++;det[j].rowWins[row]++;det[i].rowLosses[row]++}
+    }
+    if(iW===3){rs[i]+=3;rs[j]-=3;det[i].scoop++;det[j].scooped++}
+    if(jW===3){rs[j]+=3;rs[i]-=3;det[j].scoop++;det[i].scooped++}
+    rs[i]+=ry[i]-ry[j];rs[j]+=ry[j]-ry[i];
+    det[i].royaltyNet+=ry[i]-ry[j];det[j].royaltyNet+=ry[j]-ry[i];
+  }
+  // Compute row net for display
+  for(let i=0;i<n;i++){
+    const d=det[i];
+    d.rowNet=(d.rowWins.front+d.rowWins.middle+d.rowWins.back)-(d.rowLosses.front+d.rowLosses.middle+d.rowLosses.back);
+  }
+  return{roundScores:rs,evals:ev,royalties:ry,ryDetail,details:det};
+}
+
+// ===== CPU AI =====
+function cpuPlace(p){
+  const c=[...p.hand];
+  if(p.fantasyland){
+    cpuFantasyland(p,c);
+  } else if(G.phase==='initial'){
+    cpuInit(p,c);
+  } else {
+    cpuDraw(p,c);
+  }
+  p.hand=[];
+}
+function cpuFantasyland(p,cards){
+  // Sort and greedily assign: strongest 5 to back, next 5 to middle, weakest 3 to front
+  cards.sort((a,b)=>{if(a.isJoker)return-1;if(b.isJoker)return 1;return RANK_VAL[b.rank]-RANK_VAL[a.rank]});
+  // Simple: take top 5 back, next 5 middle, next 3 front
+  for(let i=0;i<cards.length&&i<5;i++)p.back.push(cards[i]);
+  for(let i=5;i<cards.length&&i<10;i++)p.middle.push(cards[i]);
+  for(let i=10;i<cards.length&&i<13;i++)p.front.push(cards[i]);
+  // rest discarded
+}
+function cpuInit(p,cards){
+  cards.sort((a,b)=>{if(a.isJoker)return-1;if(b.isJoker)return 1;return RANK_VAL[b.rank]-RANK_VAL[a.rank]});
+  const gs={};for(const c of cards){const k=c.isJoker?'JK':c.rank;if(!gs[k])gs[k]=[];gs[k].push(c)}
+  const sorted=Object.values(gs).sort((a,b)=>{if(a[0].isJoker)return 1;if(b[0].isJoker)return 1;return b.length-a.length||RANK_VAL[b[0].rank]-RANK_VAL[a[0].rank]});
+  const tp=[];for(const g of sorted)tp.push(...g);
+  for(let i=0;i<tp.length;i++){
+    if(i<2&&p.back.length<5)p.back.push(tp[i]);
+    else if(i<4&&p.middle.length<5)p.middle.push(tp[i]);
+    else if(p.front.length<3)p.front.push(tp[i]);
+    else if(p.middle.length<5)p.middle.push(tp[i]);
+    else p.back.push(tp[i]);
+  }
+}
+function cpuDraw(p,cards){
+  let bs=-Infinity,bm=null;
+  for(let d=0;d<3;d++){
+    const tp=cards.filter((_,i)=>i!==d);
+    const rows=[];if(p.back.length<5)rows.push('back');if(p.middle.length<5)rows.push('middle');if(p.front.length<3)rows.push('front');
+    for(const r1 of rows)for(const r2 of rows){
+      const cn={front:0,middle:0,back:0};cn[r1]++;cn[r2]++;
+      if(p.front.length+cn.front>3||p.middle.length+cn.middle>5||p.back.length+cn.back>5)continue;
+      p[r1].push(tp[0]);p[r2].push(tp[1]);
+      let sc=eRS(p,'back')*1.2+eRS(p,'middle')+eRS(p,'front')*.8;
+      p[r1].pop();p[r2].pop();
+      if(sc>bs){bs=sc;bm=[{c:tp[0],r:r1},{c:tp[1],r:r2}]}
+    }
+  }
+  if(bm)for(const m of bm)p[m.r].push(m.c);
+}
+function eRS(p,row){const c=p[row];if(!c.length)return 0;const mx=row==='front'?3:5;if(c.length===mx){const e=mx===3?evaluateHand3(c):evaluateHand5(c);return e.rank*1000+e.score}let s=0;for(const x of c)s+=x.isJoker?15:RANK_VAL[x.rank];return s}
+
+// ===== UI =====
+const $=id=>document.getElementById(id);
+
+function renderCard(card,extra=''){
+  if(!card)return`<div class="card empty ${extra}"><span class="center-suit">?</span></div>`;
+  if(card.isJoker)return`<div class="card joker-card ${extra}" data-id="${cardId(card)}"><span class="suit-tl">🃏</span><span class="rank-tl">JK</span><span class="center-suit">🃏</span></div>`;
+  const cc=SUIT_CLASS[card.suit]||'c-spade';
+  return`<div class="card ${cc} ${extra}" data-id="${cardId(card)}"><span class="suit-tl">${card.suit}</span><span class="rank-tl">${card.rank}</span><span class="center-suit">${card.suit}</span></div>`;
+}
+
+function renderPlayerArea(p,idx){
+  const cur=idx===G.currentPlayer&&!G.roundOver;
+  // Include staged cards for current player display
+  const isStaging=cur&&G.staged&&G.staged.length>0;
+  const frontAll=[...p.front,...(isStaging?G.staged.filter(s=>s.row==='front').map(s=>s.card):[])];
+  const middleAll=[...p.middle,...(isStaging?G.staged.filter(s=>s.row==='middle').map(s=>s.card):[])];
+  const backAll=[...p.back,...(isStaging?G.staged.filter(s=>s.row==='back').map(s=>s.card):[])];
+  const foul=frontAll.length===3&&middleAll.length===5&&backAll.length===5&&isFouled({front:frontAll,middle:middleAll,back:backAll});
+  const ef=frontAll.length===3?evaluateHand3(frontAll):null;
+  const em=middleAll.length===5?evaluateHand5(middleAll):null;
+  const eb=backAll.length===5?evaluateHand5(backAll):null;
+  // Track how many are committed vs staged per row
+  const stagedF=isStaging?G.staged.filter(s=>s.row==='front').length:0;
+  const stagedM=isStaging?G.staged.filter(s=>s.row==='middle').length:0;
+  const stagedB=isStaging?G.staged.filter(s=>s.row==='back').length:0;
+  const rr=(label,cards,max,ev,committed)=>{
+    let h=`<div class="row-area"><span class="row-label">${label}</span><div class="row-cards">`;
+    for(let i=0;i<max;i++){
+      if(cards[i]){
+        const isStaged=i>=committed;
+        const selClass=isStaged&&G.selectedStagedCards&&G.selectedStagedCards.includes(cardId(cards[i]))?'staged-selected':'';
+        h+=renderCard(cards[i],isStaged?`staged-card ${selClass}`:'');
+      } else h+=renderCard(null);
+    }
+    h+=`</div><span class="row-hand">${ev?ev.name:''}</span></div>`;return h;
+  };
+  let body;
+  body=rr('フロント（3枚）',frontAll,3,ef,p.front.length)+rr('ミドル（5枚）',middleAll,5,em,p.middle.length)+rr('バック（5枚）',backAll,5,eb,p.back.length);
+  const pos=getPositionLabel(idx);
+  const posBadge=G.numPlayers>1?`<span style="background:${pos==='BTN'?'#f39c12':'rgba(0,0,0,.08)'};color:${pos==='BTN'?'#fff':'var(--dark)'};padding:2px 7px;border-radius:6px;font-size:.65em;font-weight:700">${pos}</span>`:'';
+  return`<div class="player-area ${cur?'current':''} ${foul?'fouled':''}" id="player-${idx}">
+    <div class="player-header"><span class="player-name">${p.name}</span>${posBadge}${p.fantasyland?'<span style="background:#8e44ad;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7em;font-weight:700">FL</span>':''}<span class="foul-badge">ファウル</span><span class="player-score">スコア: ${G.totalScores[idx]}</span></div>
+    ${body}</div>`;
+}
+
+function renderAll(){
+  const order=[...G.players.keys()];
+  if(!G.roundOver){
+    const ci=G.currentPlayer;
+    order.sort((a,b)=>a===ci?-1:b===ci?1:a-b);
+  }
+  $('players-container').innerHTML=order.map(i=>renderPlayerArea(G.players[i],i)).join('');
+  // Bind click on staged cards for undo selection
+  document.querySelectorAll('.staged-card').forEach(el=>{
+    el.addEventListener('click',()=>{
+      if(!G.selectedStagedCards)G.selectedStagedCards=[];
+      const cid=el.dataset.id;
+      const idx=G.selectedStagedCards.indexOf(cid);
+      if(idx>=0){G.selectedStagedCards.splice(idx,1);el.classList.remove('staged-selected')}
+      else{G.selectedStagedCards.push(cid);el.classList.add('staged-selected')}
+      updateBtns();
+    });
+  });
+}
+
+function renderHand(){
+  const p=G.players[G.currentPlayer];
+  const area=$('hand-area');
+  if(!p.isHuman||p.hand.length===0){area.style.display='none';return}
+  area.style.display='block';
+  if(!G.staged)G.staged=[];
+  if(!G.stagedDiscards)G.stagedDiscards=[];
+  const isDraw=G.phase==='draw';
+  const isFL=p.fantasyland;
+  const stagedPlaceCount=G.staged.length;
+  const needPlace=isFL?13:(isDraw?2:5);
+  const needDiscard=isFL?(p.flCards-13):(isDraw?1:0);
+  const allPlaced=stagedPlaceCount>=needPlace;
+  const allDiscarded=G.stagedDiscards.length>=needDiscard;
+
+  // Label
+  if(isFL){
+    if(allPlaced) $('hand-label').textContent=`${p.name} [FL]: 決定を押してください（残り${p.flCards-13}枚は自動で捨てられます）`;
+    else $('hand-label').textContent=`${p.name} [FL ${p.flCards}枚]: カードを配置（${stagedPlaceCount}/13）`;
+  } else if(isDraw){
+    if(allPlaced) $('hand-label').textContent=`${p.name}: 決定を押してください（残り1枚は自動で捨てられます）`;
+    else $('hand-label').textContent=`${p.name}: 3枚から2枚配置（配置: ${stagedPlaceCount}/2）`;
+  } else {
+    const remaining=needPlace-stagedPlaceCount;
+    if(remaining>0) $('hand-label').textContent=`${p.name}: カードを配置してください（残り ${remaining} 枚）`;
+    else $('hand-label').textContent=`${p.name}: 決定を押してください`;
+  }
+
+  // Show remaining hand cards (excluding staged and staged-discards)
+  const stagedIds=G.staged.map(s=>cardId(s.card));
+  const discardIds=G.stagedDiscards.map(c=>cardId(c));
+  const visibleHand=p.hand.filter(c=>!stagedIds.includes(cardId(c))&&!discardIds.includes(cardId(c)));
+
+  // Sort hand: by suit (♠♥♦♣) then by rank descending
+  const SUIT_ORDER={'♠':0,'♥':1,'♦':2,'♣':3,'★':4};
+  visibleHand.sort((a,b)=>{
+    if(a.isJoker)return 1;if(b.isJoker)return-1;
+    const sd=SUIT_ORDER[a.suit]-SUIT_ORDER[b.suit];
+    if(sd!==0)return sd;
+    return RANK_VAL[b.rank]-RANK_VAL[a.rank];
+  });
+
+  $('hand-cards').innerHTML=visibleHand.map(c=>renderCard(c,'selectable')).join('');
+  G.selectedCards=[];
+  $('sel-count').textContent='';
+
+  document.querySelectorAll('#hand-cards .card.selectable').forEach(el=>{
+    el.addEventListener('click',()=>{
+      const cid=el.dataset.id;
+      const idx=G.selectedCards.indexOf(cid);
+      if(idx>=0){G.selectedCards.splice(idx,1);el.classList.remove('selected')}
+      else{
+        const maxSel=getMaxSelectable();
+        if(G.selectedCards.length>=maxSel){
+          const old=G.selectedCards.shift();
+          document.querySelector(`#hand-cards .card[data-id="${old}"]`)?.classList.remove('selected');
+        }
+        G.selectedCards.push(cid);el.classList.add('selected');
+      }
+      updateSelCount();
+      updateBtns();
+    });
+  });
+
+  // Auto-select remaining cards for discard if exact match
+  if(allPlaced&&!allDiscarded&&visibleHand.length===(needDiscard-G.stagedDiscards.length)){
+    G.selectedCards=visibleHand.map(c=>cardId(c));
+    document.querySelectorAll('#hand-cards .card').forEach(el=>el.classList.add('selected'));
+  }
+  updateSelCount();
+  updateBtns();
+}
+
+function getMaxSelectable(){
+  const p=G.players[G.currentPlayer];
+  const isDraw=G.phase==='draw';
+  const isFL=p.fantasyland;
+  const needPlace=isFL?13:(isDraw?2:5);
+  const needDiscard=isFL?(p.flCards-13):(isDraw?1:0);
+  const allPlaced=G.staged.length>=needPlace;
+  if(allPlaced)return needDiscard-G.stagedDiscards.length;
+  return needPlace-G.staged.length;
+}
+
+function updateSelCount(){
+  const n=G.selectedCards.length;
+  const p=G.players[G.currentPlayer];
+  const isDraw=G.phase==='draw';
+  const isFL=p&&p.fantasyland;
+  const needPlace=isFL?13:(isDraw?2:5);
+  const allPlaced=G.staged.length>=needPlace;
+  $('sel-count').textContent=n>0?`選択: ${n}枚`:'カードを選択';
+}
+
+function updateBtns(){
+  const p=G.players[G.currentPlayer];
+  const n=G.selectedCards.length;
+  const isDraw=G.phase==='draw';
+  const isFL=p.fantasyland;
+  const needPlace=isFL?13:(isDraw?2:5);
+  const needDiscard=isFL?(p.flCards-13):(isDraw?1:0);
+  const allPlaced=G.staged.length>=needPlace;
+  const allDiscarded=G.stagedDiscards.length>=needDiscard;
+
+  if(allPlaced){
+    $('btn-front').disabled=true;$('btn-middle').disabled=true;$('btn-back').disabled=true;
+  } else {
+    const sf=G.staged.filter(s=>s.row==='front').length;
+    const sm=G.staged.filter(s=>s.row==='middle').length;
+    const sb=G.staged.filter(s=>s.row==='back').length;
+    $('btn-front').disabled=!(n>0&&p.front.length+sf+n<=3&&G.staged.length+n<=needPlace);
+    $('btn-middle').disabled=!(n>0&&p.middle.length+sm+n<=5&&G.staged.length+n<=needPlace);
+    $('btn-back').disabled=!(n>0&&p.back.length+sb+n<=5&&G.staged.length+n<=needPlace);
+    // discard is automatic
+  }
+
+  const hasStaged=G.staged.length>0;
+  const hasStagedSel=G.selectedStagedCards&&G.selectedStagedCards.length>0;
+  $('btn-undo').disabled=!hasStaged&&!hasStagedSel;
+  $('btn-undo-all').disabled=!hasStaged;
+  // Confirm: enabled when all cards placed (remaining auto-discarded)
+  $('btn-confirm').disabled=!allPlaced;
+}
+
+function setMsg(t){$('msg-bar').textContent=t}
+function updateSB(){
+  $('round-count').textContent=`${G.round} ラウンド目`;
+  document.querySelector('#score-table tbody').innerHTML=G.players.map((p,i)=>`<tr><td>${p.name}</td><td>${G.totalScores[i]}</td></tr>`).join('');
+}
+
+// ===== GAME FLOW =====
+function startRound(){
+  G.round++;G.deck=createDeck(G.numJokers);
+  let jk=0;G.deck.forEach(c=>{if(c.isJoker)c._id=jk++});
+
+  // Button rotation (skip if FL active)
+  const anyFL=G.players.some(p=>p.fantasyland);
+  if(!anyFL&&G.round>1) G.buttonIndex=(G.buttonIndex+1)%G.numPlayers;
+
+  G.turnOrder=getTurnOrder();
+  G.turnIdx=0;
+  G.phase='initial';G.roundOver=false;G.placedThisTurn=0;G.selectedCards=[];
+  G.drawRound=0;
+
+  for(const p of G.players){p.hand=[];p.front=[];p.middle=[];p.back=[]}
+  for(const p of G.players){
+    if(p.fantasyland&&p.flCards>0){
+      for(let i=0;i<p.flCards;i++)p.hand.push(G.deck.pop());
+    } else {
+      for(let i=0;i<5;i++)p.hand.push(G.deck.pop());
+    }
+  }
+
+  // Set first player in turn order (skip FL)
+  skipToNextActive();
+  G.currentPlayer=G.turnOrder[G.turnIdx];
+
+  renderAll();updateSB();
+  if(anyFL) setMsg(`ラウンド ${G.round} — ファンタジーランド！`);
+  else setMsg(`ラウンド ${G.round} — 5枚のカードを配置（UTGから順に）`);
+  beginPlayerTurn();
+}
+
+function skipToNextActive(){
+  for(let t=0;t<G.numPlayers;t++){
+    if(G.turnIdx>=G.turnOrder.length)return;
+    const p=G.players[G.turnOrder[G.turnIdx]];
+    if(p.fantasyland){G.turnIdx++;continue;}
+    return;
+  }
+}
+
+function beginPlayerTurn(){
+  const p=G.players[G.currentPlayer];
+  G.placedThisTurn=0;
+  G.staged=[];
+  G.stagedDiscards=[];
+  G.selectedStagedCards=[];
+  if(p.isHuman){
+    if(G.mode==='local'&&G.numPlayers>1){
+      showPassScreen(p.name,()=>{renderHand();renderAll();window.scrollTo({top:0,behavior:'smooth'})});
+    } else {
+      renderHand();renderAll();window.scrollTo({top:0,behavior:'smooth'});
+    }
+  } else {
+    setTimeout(()=>{cpuPlace(p);advanceTurn()},300);
+  }
+}
+
+function showPassScreen(name,cb){
+  const pos=getPositionLabel(G.currentPlayer);
+  $('pass-title').textContent=`${name}（${pos}）の番です`;
+  $('pass-msg').textContent='準備ができたらボタンを押してください';
+  $('pass-screen').classList.add('show');
+  $('pass-btn').onclick=()=>{$('pass-screen').classList.remove('show');cb()};
+}
+
+function humanPlaceCards(row){
+  const p=G.players[G.currentPlayer];
+  if(!G.selectedCards.length)return;
+  for(const cid of G.selectedCards){
+    const card=p.hand.find(c=>cardId(c)===cid);
+    if(card)G.staged.push({card,row});
+  }
+  G.selectedCards=[];
+  renderAll();
+  renderHand();
+}
+
+function humanUndo(){
+  if(!G.selectedStagedCards||G.selectedStagedCards.length===0){
+    if(G.stagedDiscards.length>0){G.stagedDiscards.pop()}
+    else if(G.staged.length>0){G.staged.pop()}
+  } else {
+    G.staged=G.staged.filter(s=>!G.selectedStagedCards.includes(cardId(s.card)));
+  }
+  G.selectedCards=[];
+  G.selectedStagedCards=[];
+  renderAll();
+  renderHand();
+}
+
+function humanUndoAll(){
+  G.staged=[];
+  G.stagedDiscards=[];
+  G.selectedCards=[];
+  G.selectedStagedCards=[];
+  renderAll();
+  renderHand();
+}
+
+function humanConfirm(){
+  const p=G.players[G.currentPlayer];
+  for(const s of G.staged){
+    const idx=p.hand.findIndex(c=>cardId(c)===cardId(s.card));
+    if(idx>=0) p[s.row].push(p.hand.splice(idx,1)[0]);
+  }
+  // Auto-discard remaining cards
+  p.hand=[];
+  G.staged=[];
+  G.stagedDiscards=[];
+  G.selectedCards=[];
+  $('hand-area').style.display='none';
+  advanceTurn();
+}
+
+function advanceTurn(){
+  renderAll();
+  G.turnIdx++;
+  skipToNextActive();
+
+  if(G.turnIdx>=G.turnOrder.length){
+    // All players acted this deal
+    if(G.phase==='initial'){
+      startDrawDeal();
+    } else if(G.phase==='draw'){
+      G.drawRound++;
+      if(G.drawRound>=4){
+        const allDone=G.players.every(p=>p.front.length===3&&p.middle.length===5&&p.back.length===5);
+        if(allDone){endRound();return}
+        // Wait for FL (shouldn't happen in offline, but safe)
+        endRound();return;
+      }
+      startDrawDeal();
+    }
+    return;
+  }
+
+  G.currentPlayer=G.turnOrder[G.turnIdx];
+  beginPlayerTurn();
+}
+
+function startDrawDeal(){
+  G.phase='draw';
+  G.turnIdx=0;
+  skipToNextActive();
+
+  // Deal 3 cards to each non-FL player
+  for(const p of G.players){
+    if(p.fantasyland)continue;
+    for(let i=0;i<3;i++)if(G.deck.length>0)p.hand.push(G.deck.pop());
+  }
+
+  if(G.turnIdx<G.turnOrder.length){
+    G.currentPlayer=G.turnOrder[G.turnIdx];
+    const placed=G.players[G.currentPlayer].front.length+G.players[G.currentPlayer].middle.length+G.players[G.currentPlayer].back.length;
+    setMsg(`3枚から2枚配置、1枚捨て（残り ${13-placed} 枚）`);
+  }
+
+  renderAll();
+  beginPlayerTurn();
+}
+
+function endRound(){
+  G.roundOver=true;renderAll();
+  const r=scoreRound();
+  // Check fantasyland for next round
+  for(let i=0;i<G.numPlayers;i++){
+    G.players[i].score=r.roundScores[i];
+    G.totalScores[i]+=r.roundScores[i];
+    const p=G.players[i];
+    if(p.fantasyland){
+      // Currently in FL: check stay
+      if(checkFantasylandStay(p)){
+        p.flCards=checkFantasylandEntry(p)||14;
+      } else {
+        p.fantasyland=false;p.flCards=0;
+      }
+    } else {
+      // Check entry
+      const flc=checkFantasylandEntry(p);
+      if(flc>0){p.fantasyland=true;p.flCards=flc}
+    }
+  }
+  updateSB();showResult(r);
+}
+
+function showResult(r){
+  const d=$('result-detail');
+  const sc=v=>v>0?`<span class="pos">+${v}</span>`:v<0?`<span class="neg">${v}</span>`:`<span class="zero">0</span>`;
+  let h='';
+
+  // Player cards display (first)
+  h+='<div class="result-section"><h4>各プレイヤーの手</h4>';
+  for(let i=0;i<G.numPlayers;i++){
+    const p=G.players[i];
+    const mkCards=(cards)=>cards.map(c=>{
+      if(c.isJoker)return'<div class="mc" style="color:#8e44ad"><span class="mc-rank">JK</span><span class="mc-suit">🃏</span></div>';
+      const cls=c.suit==='♠'?'s':c.suit==='♥'?'h':c.suit==='♦'?'d':'c';
+      return`<div class="mc ${cls}"><span class="mc-rank">${c.rank}</span><span class="mc-suit">${c.suit}</span></div>`;
+    }).join('');
+    h+=`<div style="margin-bottom:10px"><strong>${p.name}</strong>`;
+    h+=`<div style="display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap"><span style="font-size:.75em;min-width:60px;color:var(--accent)">フロント</span>${mkCards(p.front)}</div>`;
+    h+=`<div style="display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap"><span style="font-size:.75em;min-width:60px;color:var(--accent)">ミドル</span>${mkCards(p.middle)}</div>`;
+    h+=`<div style="display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap"><span style="font-size:.75em;min-width:60px;color:var(--accent)">バック</span>${mkCards(p.back)}</div>`;
+    h+=`</div>`;
+  }
+  h+='</div>';
+
+  // Summary table
+  h+='<div class="result-section"><h4>総合結果</h4><table class="detail-tbl"><thead><tr><th>プレイヤー</th><th>状態</th><th>合計</th></tr></thead><tbody>';
+  for(let i=0;i<G.numPlayers;i++){
+    const e=r.evals[i],s=r.roundScores[i];
+    h+=`<tr><td>${G.players[i].name}</td><td>${e.fouled?'<span class="neg">ファウル</span>':'OK'}</td><td>${sc(s)}</td></tr>`;
+  }
+  h+='</tbody></table></div>';
+
+  // Row wins detail
+  h+='<div class="result-section"><h4>行勝敗・スクープ</h4><table class="detail-tbl"><thead><tr><th></th><th>フロント</th><th>ミドル</th><th>バック</th><th>スクープ</th><th>合計</th></tr></thead><tbody>';
+  for(let i=0;i<G.numPlayers;i++){
+    const dt=r.details[i];
+    const rw=dt.rowWins,rl=dt.rowLosses;
+    const fv=rw.front-rl.front,mv=rw.middle-rl.middle,bv=rw.back-rl.back;
+    const scoopVal=(dt.scoop*3)-(dt.scooped*3);
+    const rowTotal=fv+mv+bv+scoopVal;
+    h+=`<tr><td style="text-align:left">${G.players[i].name}</td>`;
+    h+=`<td>${sc(fv)}</td><td>${sc(mv)}</td><td>${sc(bv)}</td>`;
+    h+=`<td>${sc(scoopVal)}</td>`;
+    h+=`<td>${sc(rowTotal)}</td></tr>`;
+  }
+  h+='</tbody></table></div>';
+
+  // Hands & royalties
+  h+='<div class="result-section"><h4>役 & ロイヤリティ</h4><table class="detail-tbl"><thead><tr><th></th><th>フロント</th><th>ミドル</th><th>バック</th><th>合計</th></tr></thead><tbody>';
+  for(let i=0;i<G.numPlayers;i++){
+    const e=r.evals[i],ry=r.ryDetail[i];
+    if(e.fouled){
+      h+=`<tr><td style="text-align:left">${G.players[i].name}</td><td colspan="4"><span class="neg">ファウル（得点なし）</span></td></tr>`;
+    } else {
+      h+=`<tr><td style="text-align:left">${G.players[i].name}</td>`;
+      h+=`<td>${e.front.name}${ry.front?` <strong>(+${ry.front})</strong>`:''}</td>`;
+      h+=`<td>${e.middle.name}${ry.middle?` <strong>(+${ry.middle})</strong>`:''}</td>`;
+      h+=`<td>${e.back.name}${ry.back?` <strong>(+${ry.back})</strong>`:''}</td>`;
+      h+=`<td><strong>${ry.total}</strong></td></tr>`;
+    }
+  }
+  h+='</tbody></table></div>';
+
+  d.innerHTML=h;$('round-result').classList.add('show');
+}
+
+function goHome(){$('game-screen').style.display='none';$('round-result').classList.remove('show');$('pass-screen').classList.remove('show');$('setup-screen').style.display='flex'}
+
+// Generate name input fields
+function updateNameFields(){
+  const mode=$('sel-mode').value;
+  const num=+$('sel-players').value;
+  const container=$('name-fields');
+  let html='';
+  for(let i=0;i<num;i++){
+    const def=mode==='local'?`プレイヤー ${i+1}`:(i===0?'あなた':`CPU ${i}`);
+    const ro=mode==='cpu'&&i>0?' readonly':'';
+    html+=`<input type="text" id="pname-${i}" placeholder="${def}" maxlength="12"${ro}>`;
+  }
+  container.innerHTML=html;
+}
+updateNameFields();
+
+$('sel-mode').addEventListener('change',()=>{
+  const sel=$('sel-players');
+  if($('sel-mode').value==='local'){
+    sel.innerHTML='<option value="2">2人</option><option value="3">3人</option>';
+  } else {
+    sel.innerHTML='<option value="2">2人</option><option value="3">3人</option><option value="4">4人</option>';
+  }
+  updateNameFields();
+});
+$('sel-players').addEventListener('change',updateNameFields);
+
+$('start-btn').addEventListener('click',()=>{
+  const num=+$('sel-players').value;
+  const mode=$('sel-mode').value;
+  const names=[];
+  for(let i=0;i<num;i++){
+    const el=document.getElementById(`pname-${i}`);
+    const def=mode==='local'?`プレイヤー ${i+1}`:(i===0?'あなた':`CPU ${i}`);
+    names.push(el&&el.value.trim()?el.value.trim():def);
+  }
+  initGame(num,+$('sel-jokers').value,mode,names);
+  $('setup-screen').style.display='none';$('game-screen').style.display='block';
+  startRound();
+});
+$('btn-front').addEventListener('click',()=>humanPlaceCards('front'));
+$('btn-middle').addEventListener('click',()=>humanPlaceCards('middle'));
+$('btn-back').addEventListener('click',()=>humanPlaceCards('back'));
+$('btn-undo').addEventListener('click',()=>humanUndo());
+$('btn-undo-all').addEventListener('click',()=>humanUndoAll());
+$('btn-confirm').addEventListener('click',()=>humanConfirm());
+$('next-round-btn').addEventListener('click',()=>{$('round-result').classList.remove('show');startRound()});
+$('game-home-btn').addEventListener('click',goHome);
+$('result-home-btn').addEventListener('click',goHome);
+
+// Ref panel toggle
+$('btn-ref-toggle').addEventListener('click',()=>{
+  const p=$('ref-panel');
+  const open=p.style.display==='none';
+  p.style.display=open?'':'none';
+  $('btn-ref-toggle').textContent=open?'役一覧 ✕':'役一覧';
+});
+</script>
+</body>
+</html>

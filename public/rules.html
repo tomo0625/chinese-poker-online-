@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ちゃいぽ - ルール説明</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+:root{--bg1:#fce4b8;--bg2:#f5c882;--bg3:#e8a84c;--accent:#d35400;--accent2:#e67e22;--dark:#2c1810;--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.28);--red:#c0392b;--green:#27ae60}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans JP','Hiragino Sans',sans-serif;background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 40%,var(--bg3) 100%);color:var(--dark);min-height:100vh;line-height:1.8}
+.container{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+.back-btn{display:inline-block;margin-bottom:16px;color:var(--accent);font-weight:700;font-size:.9em;text-decoration:none;padding:8px 20px;border-radius:10px;border:1.5px solid rgba(0,0,0,.1);background:var(--glass2);transition:background .15s}
+.back-btn:hover{background:rgba(255,255,255,.45)}
+h1{font-size:1.8em;font-weight:900;margin-bottom:4px;background:linear-gradient(135deg,var(--accent),var(--dark));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.subtitle{font-size:.85em;opacity:.6;margin-bottom:28px;letter-spacing:1px}
+.section{background:var(--glass2);backdrop-filter:blur(12px);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.06);border:1.5px solid rgba(255,255,255,.3)}
+.section h2{font-size:1.15em;font-weight:900;color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:2px solid rgba(0,0,0,.06)}
+.section h3{font-size:.95em;font-weight:700;color:var(--accent);margin:12px 0 6px;opacity:.85}
+.section p,.section li{font-size:.9em;margin-bottom:6px}
+.section ul{padding-left:20px}
+.section ul li{margin-bottom:4px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85em;margin:8px 0 12px}
+th,td{padding:6px 10px;border-bottom:1px solid rgba(0,0,0,.08);text-align:center}
+th{color:var(--accent);font-weight:700;background:rgba(0,0,0,.02)}
+td:first-child{text-align:left}
+.highlight{color:var(--accent);font-weight:700}
+.note{background:rgba(211,84,0,.06);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:.85em;border-left:4px solid var(--accent)}
+.hand-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+.hand-row:last-child{border-bottom:none}
+.hand-info{width:180px;flex-shrink:0}
+.hand-info .hand-name{font-weight:900;font-size:1em;color:var(--accent)}
+.hand-info .hand-desc{font-size:.8em;opacity:.7;margin-top:2px}
+.hand-cards{display:flex;gap:4px;flex-shrink:0}
+.mc{width:42px;height:60px;background:linear-gradient(145deg,#fff,#f8f6f0);border-radius:6px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.12);border:1px solid rgba(0,0,0,.06);flex-shrink:0;position:relative;line-height:1}
+.mc .mc-rank{font-size:11px}
+.mc .mc-suit{font-size:16px}
+.mc.s{color:#1a1a1a}
+.mc.h{color:var(--red)}
+.mc.d{color:#2471a3}
+.mc.c{color:#1e8449}
+@media(max-width:520px){
+  .hand-row{flex-wrap:wrap}
+  .hand-info{width:100%}
+}
+@media(max-width:480px){
+  .container{padding:14px 10px 30px}
+  h1{font-size:1.4em}
+  .section{padding:14px}
+  table{font-size:.78em}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <a href="index.html" class="back-btn">← トップへ戻る</a>
+  <h1>ちゃいぽ ルール説明</h1>
+  <p class="subtitle">PINEAPPLE OPEN FACE CHINESE POKER</p>
+
+  <div class="section">
+    <h2>基本ルール</h2>
+    <p>2〜3人で遊ぶポーカーの一種です。各プレイヤーは13枚のカードを3つの列に振り分けて役を作ります。</p>
+    <ul>
+      <li><strong>フロント</strong>（上段）… 3枚</li>
+      <li><strong>ミドル</strong>（中段）… 5枚</li>
+      <li><strong>バック</strong>（下段）… 5枚</li>
+    </ul>
+    <p>強さの順序: <span class="highlight">バック ≧ ミドル ≧ フロント</span> でなければなりません。</p>
+  </div>
+
+  <div class="section">
+    <h2>ゲームの流れ</h2>
+    <h3>1. 最初の配布</h3>
+    <p>各プレイヤーに<strong>5枚</strong>配られます。5枚すべてをフロント・ミドル・バックに配置します。</p>
+    <h3>2. 追加の配布（4回）</h3>
+    <p>以降、<strong>3枚ずつ</strong>配られます。そのうち<strong>2枚を配置</strong>し、<strong>1枚を捨てます</strong>。</p>
+    <p>これを4回繰り返し、合計13枚（5 + 2×4）を配置します。</p>
+    <h3>3. 配置のルール</h3>
+    <ul>
+      <li>一度「決定」したカードは動かせません</li>
+      <li>決定前なら「戻す」で何度でもやり直せます</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>ファウル</h2>
+    <p>バック ≧ ミドル ≧ フロント の強さの順序が守られていない場合、<span class="highlight" style="color:var(--red)">ファウル</span>となります。</p>
+    <ul>
+      <li>全3列が負け扱い（−6点）</li>
+      <li>ロイヤリティ（ボーナス）は獲得できません</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>スコアリング</h2>
+    <h3>行の勝敗（対戦相手ごとに比較）</h3>
+    <div class="tbl-wrap">
+    <table>
+      <tr><th>条件</th><th>得点</th></tr>
+      <tr><td>各行で勝ち</td><td class="highlight">+1</td></tr>
+      <tr><td>各行で負け</td><td style="color:var(--red);font-weight:700">−1</td></tr>
+      <tr><td>引き分け</td><td>0</td></tr>
+    </table>
+    </div>
+    <h3>スクープ（3行全勝ボーナス）</h3>
+    <p>対戦相手に対して3行すべてで勝った場合、さらに<span class="highlight">+3ボーナス</span>を獲得します。（合計6点）</p>
+  </div>
+
+  <div class="section">
+    <h2>ロイヤリティ（ボーナス点）</h2>
+    <p>特定の役を作ると追加のボーナス点がもらえます。ファウルの場合はもらえません。</p>
+
+    <h3>フロント（3枚）</h3>
+    <div class="tbl-wrap">
+    <table>
+      <tr><th>役</th><th>点数</th></tr>
+      <tr><td>66</td><td>1</td></tr>
+      <tr><td>77</td><td>2</td></tr>
+      <tr><td>88</td><td>3</td></tr>
+      <tr><td>99</td><td>4</td></tr>
+      <tr><td>TT</td><td>5</td></tr>
+      <tr><td>JJ</td><td>6</td></tr>
+      <tr><td>QQ</td><td>7</td></tr>
+      <tr><td>KK</td><td>8</td></tr>
+      <tr><td>AA</td><td>9</td></tr>
+      <tr><td>222</td><td>10</td></tr>
+      <tr><td>333〜KKK</td><td>11〜21</td></tr>
+      <tr><td>AAA</td><td>22</td></tr>
+    </table>
+    </div>
+
+    <h3>ミドル（5枚）</h3>
+    <div class="tbl-wrap">
+    <table>
+      <tr><th>役</th><th>点数</th></tr>
+      <tr><td>スリーカード</td><td>2</td></tr>
+      <tr><td>ストレート</td><td>4</td></tr>
+      <tr><td>フラッシュ</td><td>8</td></tr>
+      <tr><td>フルハウス</td><td>12</td></tr>
+      <tr><td>フォーカード</td><td>20</td></tr>
+      <tr><td>ストレートフラッシュ</td><td>30</td></tr>
+      <tr><td>ロイヤルフラッシュ</td><td>50</td></tr>
+      <tr><td>ファイブカード</td><td>100 *</td></tr>
+    </table>
+    </div>
+
+    <h3>バック（5枚）</h3>
+    <div class="tbl-wrap">
+    <table>
+      <tr><th>役</th><th>点数</th></tr>
+      <tr><td>ストレート</td><td>2</td></tr>
+      <tr><td>フラッシュ</td><td>4</td></tr>
+      <tr><td>フルハウス</td><td>6</td></tr>
+      <tr><td>フォーカード</td><td>10</td></tr>
+      <tr><td>ストレートフラッシュ</td><td>15</td></tr>
+      <tr><td>ロイヤルフラッシュ</td><td>25</td></tr>
+      <tr><td>ファイブカード</td><td>50 *</td></tr>
+    </table>
+    </div>
+    <div class="note">
+      * ファイブカード（同じ数字5枚）はジョーカーありの場合のみ成立する役です。フォーカード + ジョーカーで完成します。ロイヤルフラッシュよりも強く、ロイヤリティはロイヤルフラッシュの2倍です。
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>ファンタジーランド</h2>
+    <p>特別なボーナスルールです。条件を満たすと、次のラウンドで最初から大量のカードを見ることができます。</p>
+
+    <h3>突入条件（ファウルなしの場合）</h3>
+    <p>フロントに<span class="highlight">QQ以上のペア</span>を作る</p>
+
+    <h3>配布枚数</h3>
+    <div class="tbl-wrap">
+    <table>
+      <tr><th>フロントの役</th><th>配布枚数</th></tr>
+      <tr><td>QQ</td><td>14枚</td></tr>
+      <tr><td>KK</td><td>15枚</td></tr>
+      <tr><td>AA</td><td>16枚</td></tr>
+      <tr><td>スリーカード（222+）</td><td>17枚</td></tr>
+    </table>
+    </div>
+
+    <h3>滞在条件（連続ファンタジーランド）</h3>
+    <p>以下のいずれかを達成すると、次のラウンドもファンタジーランドに滞在できます。</p>
+    <ul>
+      <li>フロント: スリーカード</li>
+      <li>ミドル: フルハウス以上</li>
+      <li>バック: フォーカード以上</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>ポーカーの役（強い順）</h2>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ファイブカード</div><div class="hand-desc">同ランク5枚（ジョーカーあり時のみ）</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></div>
+        <div class="mc h"><span class="mc-rank">A</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">A</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">A</span><span class="mc-suit">♣</span></div>
+        <div class="mc" style="color:#8e44ad"><span class="mc-rank">JK</span><span class="mc-suit">🃏</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ロイヤルフラッシュ</div><div class="hand-desc">同スートの A-K-Q-J-10</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></div>
+        <div class="mc s"><span class="mc-rank">K</span><span class="mc-suit">♠</span></div>
+        <div class="mc s"><span class="mc-rank">Q</span><span class="mc-suit">♠</span></div>
+        <div class="mc s"><span class="mc-rank">J</span><span class="mc-suit">♠</span></div>
+        <div class="mc s"><span class="mc-rank">10</span><span class="mc-suit">♠</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ストレートフラッシュ</div><div class="hand-desc">同スートの5枚連番</div></div>
+      <div class="hand-cards">
+        <div class="mc h"><span class="mc-rank">9</span><span class="mc-suit">♥</span></div>
+        <div class="mc h"><span class="mc-rank">8</span><span class="mc-suit">♥</span></div>
+        <div class="mc h"><span class="mc-rank">7</span><span class="mc-suit">♥</span></div>
+        <div class="mc h"><span class="mc-rank">6</span><span class="mc-suit">♥</span></div>
+        <div class="mc h"><span class="mc-rank">5</span><span class="mc-suit">♥</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">フォーカード</div><div class="hand-desc">同じ数字が4枚</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">J</span><span class="mc-suit">♠</span></div>
+        <div class="mc h"><span class="mc-rank">J</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">J</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">J</span><span class="mc-suit">♣</span></div>
+        <div class="mc s"><span class="mc-rank">3</span><span class="mc-suit">♠</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">フルハウス</div><div class="hand-desc">3枚同じ + 2枚同じ</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">K</span><span class="mc-suit">♠</span></div>
+        <div class="mc h"><span class="mc-rank">K</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">K</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">5</span><span class="mc-suit">♣</span></div>
+        <div class="mc s"><span class="mc-rank">5</span><span class="mc-suit">♠</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">フラッシュ</div><div class="hand-desc">同じスート5枚（連番でなくてOK）</div></div>
+      <div class="hand-cards">
+        <div class="mc d"><span class="mc-rank">A</span><span class="mc-suit">♦</span></div>
+        <div class="mc d"><span class="mc-rank">J</span><span class="mc-suit">♦</span></div>
+        <div class="mc d"><span class="mc-rank">9</span><span class="mc-suit">♦</span></div>
+        <div class="mc d"><span class="mc-rank">6</span><span class="mc-suit">♦</span></div>
+        <div class="mc d"><span class="mc-rank">2</span><span class="mc-suit">♦</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ストレート</div><div class="hand-desc">5枚連番（スート不問、A-2-3-4-5も可）</div></div>
+      <div class="hand-cards">
+        <div class="mc c"><span class="mc-rank">10</span><span class="mc-suit">♣</span></div>
+        <div class="mc h"><span class="mc-rank">9</span><span class="mc-suit">♥</span></div>
+        <div class="mc s"><span class="mc-rank">8</span><span class="mc-suit">♠</span></div>
+        <div class="mc d"><span class="mc-rank">7</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">6</span><span class="mc-suit">♣</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">スリーカード</div><div class="hand-desc">同じ数字が3枚</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">8</span><span class="mc-suit">♠</span></div>
+        <div class="mc h"><span class="mc-rank">8</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">8</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">K</span><span class="mc-suit">♣</span></div>
+        <div class="mc s"><span class="mc-rank">4</span><span class="mc-suit">♠</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ツーペア</div><div class="hand-desc">ペアが2組</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></div>
+        <div class="mc h"><span class="mc-rank">A</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">9</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">9</span><span class="mc-suit">♣</span></div>
+        <div class="mc s"><span class="mc-rank">7</span><span class="mc-suit">♠</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ワンペア</div><div class="hand-desc">同じ数字が2枚</div></div>
+      <div class="hand-cards">
+        <div class="mc h"><span class="mc-rank">Q</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">Q</span><span class="mc-suit">♦</span></div>
+        <div class="mc s"><span class="mc-rank">10</span><span class="mc-suit">♠</span></div>
+        <div class="mc c"><span class="mc-rank">6</span><span class="mc-suit">♣</span></div>
+        <div class="mc s"><span class="mc-rank">3</span><span class="mc-suit">♠</span></div>
+      </div>
+    </div>
+
+    <div class="hand-row">
+      <div class="hand-info"><div class="hand-name">ハイカード</div><div class="hand-desc">役なし（最も高いカードで比較）</div></div>
+      <div class="hand-cards">
+        <div class="mc s"><span class="mc-rank">A</span><span class="mc-suit">♠</span></div>
+        <div class="mc h"><span class="mc-rank">J</span><span class="mc-suit">♥</span></div>
+        <div class="mc d"><span class="mc-rank">8</span><span class="mc-suit">♦</span></div>
+        <div class="mc c"><span class="mc-rank">5</span><span class="mc-suit">♣</span></div>
+        <div class="mc h"><span class="mc-rank">2</span><span class="mc-suit">♥</span></div>
+      </div>
+    </div>
+
+    <div class="note">
+      フロント（3枚）で作れる役は<strong>ハイカード・ワンペア・スリーカード</strong>のみです。
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>ジョーカー</h2>
+    <p>ゲーム開始前にジョーカーの枚数（0〜2枚）を選べます。</p>
+    <p>ジョーカーは<strong>ワイルドカード</strong>として、任意のカードの代わりに使えます。自動的に最も強い役になるカードとして扱われます。</p>
+  </div>
+
+  <a href="index.html" class="back-btn" style="margin-top:12px">← トップへ戻る</a>
+</div>
+</body>
+</html>
